@@ -1,0 +1,5 @@
+,brier,bss_vs_climatologia,frecuencia_observada,n
+climatologia,0.0903,0.0,0.1033,4299
+persistencia,0.1568,-0.7364,0.1033,4299
+logistica,0.0922,-0.021,0.1033,4299
+bosque,0.0881,0.0248,0.1033,4299
