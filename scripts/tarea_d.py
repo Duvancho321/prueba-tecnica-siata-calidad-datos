@@ -12,6 +12,7 @@ __version__: "0.0.1"
 __status__: "Developer"
 __changues__:
     - [2026-12-16][Claude]: Primera versión de la Tarea D.
+    - [2026-12-16][Claude]: Funciones movidas a relations.py.
 """
 from sys import path
 from pathlib import Path
@@ -23,6 +24,7 @@ from sklearn.feature_selection import mutual_info_regression
 
 path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from siata_qc.models import horaria
+from siata_qc.relations import con_menos_sin, sin_ciclo
 
 #%% CONFIGURACIÓN
 raiz      = Path(__file__).resolve().parents[1]
@@ -67,7 +69,7 @@ x    = x.loc[x['t [°C]'].index[0]:x['t [°C]'].index[-1]]
 llu    = [c for c in x if 'lluvia' in c]
 formas = {
     'original': x,
-    'sin ciclo diario': (x - x.groupby([x.index.month, x.index.hour]).transform('mean')).assign(**x[llu]),
+    'sin ciclo diario': sin_ciclo(x).assign(**x[llu]),
     'primera diferencia': x.diff()}
 spear  = {f: z.corr(method='spearman', min_periods=500) for f, z in formas.items()}
 [s.round(3).to_csv(tablas / f"spearman_{f.replace(' ', '_')}.csv") for f, s in spear.items()]
@@ -109,7 +111,7 @@ p35  = concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]
 # Una correlación directa lluvia-cambio de nivel sale negativa solo por el ciclo diario: llueve en
 # la tarde y el nivel baja en la noche, con o sin lluvia.
 niv30 = horaria(ban['nivel']['nivel']['valor'], b_n, 'mean', 22, '30min')
-an30  = niv30 - niv30.groupby([niv30.index.month, niv30.index.hour]).transform('mean')
+an30  = sin_ciclo(niv30)
 llu30 = {'lluvia 35': concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]['bandera'], 'sum', 22,
                                       '30min') for c in ('p1', 'p2')], axis=1).max(axis=1, skipna=False),
          'lluvia 367': horaria(met['p']['valor'], met['p']['bandera'], 'sum', 22, '30min')}
@@ -118,9 +120,8 @@ dias  = rng.integers(3, len(an30) // 48 - 3, n_perm)
 cruz  = {}
 for nombre, ll in llu30.items():
     ll  = ll.reindex(an30.index)
-    dif = lambda r: [an30.shift(-k)[r > 0].mean() - an30.shift(-k)[r == 0].mean() for k in rezagos]
-    obs = dif(ll)
-    nul = DataFrame([dif(ll.shift(int(d) * 48)) for d in dias], columns=list(rezagos))
+    obs = con_menos_sin(an30, ll, rezagos)
+    nul = DataFrame([con_menos_sin(an30, ll.shift(int(d) * 48), rezagos) for d in dias], columns=list(rezagos))
     cruz[nombre] = DataFrame({'rezago_min': [30 * k for k in rezagos], 'diferencia_cm': obs,
                               'nula_p2_5': nul.quantile(0.025).to_numpy(), 'nula_p97_5': nul.quantile(0.975).to_numpy()})
     pos = [k for k in rezagos if k >= 0]
