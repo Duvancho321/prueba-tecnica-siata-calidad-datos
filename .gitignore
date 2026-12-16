@@ -1,0 +1,17 @@
+# Datos originales de SIATA: uso exclusivo de la prueba, no se publican
+data/raw/*
+!data/raw/.gitkeep
+*.csv
+!outputs/tablas/*.csv
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Entorno y secretos
+.env
+.DS_Store

@@ -1,0 +1,3 @@
+# normas estandares
+
+> Pendiente.
