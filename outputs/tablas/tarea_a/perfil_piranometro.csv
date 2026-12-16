@@ -1,0 +1,2 @@
+,tipo,n,nulos,centinelas,min,p01,mediana,p99,max,pct_ceros,n_unicos,resolucion,racha_max,valor_racha
+radiacion,float64,214824,0,0,0.0,0.0,0.0,1138.7607999999996,1611.03,50.82718876848025,50503,0.009999999999990905,764.0,0.0

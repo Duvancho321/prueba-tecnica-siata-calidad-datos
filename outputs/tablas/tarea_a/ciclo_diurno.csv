@@ -1,0 +1,121 @@
+,fecha_hora,p25,mediana,p75,media
+Temperatura [°C],0,16.72,17.4,17.94,17.371
+Temperatura [°C],1,16.5,17.19,17.7,17.117
+Temperatura [°C],2,16.4,16.9,17.5,16.893
+Temperatura [°C],3,16.2,16.7,17.23,16.691
+Temperatura [°C],4,16.04,16.5,17.0,16.511
+Temperatura [°C],5,15.9,16.45,16.9,16.413
+Temperatura [°C],6,15.9,16.4,16.9,16.371
+Temperatura [°C],7,16.3,16.9,17.432,16.853
+Temperatura [°C],8,17.35,18.1,18.8,18.119
+Temperatura [°C],9,18.85,19.81,20.67,19.746
+Temperatura [°C],10,20.4,21.49,22.32,21.25
+Temperatura [°C],11,21.8,22.91,23.61,22.559
+Temperatura [°C],12,22.8,23.93,24.8,23.555
+Temperatura [°C],13,23.1,24.71,25.8,24.175
+Temperatura [°C],14,22.34,24.475,25.88,23.819
+Temperatura [°C],15,20.865,23.5,25.1,22.931
+Temperatura [°C],16,19.91,22.0,24.14,21.826
+Temperatura [°C],17,18.8,20.8,22.51,20.69
+Temperatura [°C],18,18.27,19.7,21.1,19.653
+Temperatura [°C],19,17.9,19.0,20.188,19.007
+Temperatura [°C],20,17.6,18.5,19.5,18.57
+Temperatura [°C],21,17.4,18.2,19.0,18.242
+Temperatura [°C],22,17.2,17.9,18.6,17.929
+Temperatura [°C],23,17.0,17.65,18.24,17.649
+"Radiación, hora del archivo [W/m²]",0,0.0,0.0,0.0,0.0
+"Radiación, hora del archivo [W/m²]",1,0.0,0.0,0.0,0.0
+"Radiación, hora del archivo [W/m²]",2,0.0,0.0,0.0,0.0
+"Radiación, hora del archivo [W/m²]",3,0.0,0.0,0.0,0.0
+"Radiación, hora del archivo [W/m²]",4,0.0,0.0,0.0,0.0
+"Radiación, hora del archivo [W/m²]",5,0.0,0.0,0.0,0.0
+"Radiación, hora del archivo [W/m²]",6,0.0,0.0,0.0,0.0
+"Radiación, hora del archivo [W/m²]",7,0.0,0.0,0.0,0.0
+"Radiación, hora del archivo [W/m²]",8,0.0,0.0,0.0,0.0
+"Radiación, hora del archivo [W/m²]",9,0.0,0.0,0.0,0.0
+"Radiación, hora del archivo [W/m²]",10,0.0,0.0,0.0,0.037
+"Radiación, hora del archivo [W/m²]",11,2.0,13.295,33.15,22.01
+"Radiación, hora del archivo [W/m²]",12,72.7,120.12,196.12,148.791
+"Radiación, hora del archivo [W/m²]",13,210.695,335.78,507.615,360.28
+"Radiación, hora del archivo [W/m²]",14,308.208,514.995,757.428,532.987
+"Radiación, hora del archivo [W/m²]",15,424.22,722.08,942.15,687.551
+"Radiación, hora del archivo [W/m²]",16,486.288,862.525,1042.285,776.922
+"Radiación, hora del archivo [W/m²]",17,480.222,911.875,1074.232,787.195
+"Radiación, hora del archivo [W/m²]",18,406.88,730.53,979.59,692.168
+"Radiación, hora del archivo [W/m²]",19,296.97,579.73,821.445,565.414
+"Radiación, hora del archivo [W/m²]",20,147.432,270.18,521.448,330.403
+"Radiación, hora del archivo [W/m²]",21,59.192,118.04,224.908,158.914
+"Radiación, hora del archivo [W/m²]",22,10.11,24.65,47.725,35.321
+"Radiación, hora del archivo [W/m²]",23,0.0,0.0,0.0,0.383
+"Radiación, hora local supuesta [W/m²]",0,0.0,0.0,0.0,0.0
+"Radiación, hora local supuesta [W/m²]",1,0.0,0.0,0.0,0.0
+"Radiación, hora local supuesta [W/m²]",2,0.0,0.0,0.0,0.0
+"Radiación, hora local supuesta [W/m²]",3,0.0,0.0,0.0,0.0
+"Radiación, hora local supuesta [W/m²]",4,0.0,0.0,0.0,0.0
+"Radiación, hora local supuesta [W/m²]",5,0.0,0.0,0.0,0.037
+"Radiación, hora local supuesta [W/m²]",6,2.0,13.295,33.15,22.01
+"Radiación, hora local supuesta [W/m²]",7,72.7,120.12,196.12,148.791
+"Radiación, hora local supuesta [W/m²]",8,210.695,335.78,507.615,360.28
+"Radiación, hora local supuesta [W/m²]",9,308.208,514.995,757.428,532.987
+"Radiación, hora local supuesta [W/m²]",10,424.22,722.08,942.15,687.551
+"Radiación, hora local supuesta [W/m²]",11,486.288,862.525,1042.285,776.922
+"Radiación, hora local supuesta [W/m²]",12,480.222,911.875,1074.232,787.195
+"Radiación, hora local supuesta [W/m²]",13,406.88,730.53,979.59,692.168
+"Radiación, hora local supuesta [W/m²]",14,296.97,579.73,821.445,565.414
+"Radiación, hora local supuesta [W/m²]",15,147.432,270.18,521.448,330.403
+"Radiación, hora local supuesta [W/m²]",16,59.192,118.04,224.908,158.914
+"Radiación, hora local supuesta [W/m²]",17,10.11,24.65,47.725,35.321
+"Radiación, hora local supuesta [W/m²]",18,0.0,0.0,0.0,0.383
+"Radiación, hora local supuesta [W/m²]",19,0.0,0.0,0.0,0.0
+"Radiación, hora local supuesta [W/m²]",20,0.0,0.0,0.0,0.0
+"Radiación, hora local supuesta [W/m²]",21,0.0,0.0,0.0,0.0
+"Radiación, hora local supuesta [W/m²]",22,0.0,0.0,0.0,0.0
+"Radiación, hora local supuesta [W/m²]",23,0.0,0.0,0.0,0.0
+"Nivel, calidad 1 [cm]",0,0.9,2.2,3.2,2.331
+"Nivel, calidad 1 [cm]",1,1.1,2.2,3.5,2.493
+"Nivel, calidad 1 [cm]",2,1.1,2.2,3.5,2.535
+"Nivel, calidad 1 [cm]",3,1.1,2.2,3.3,2.479
+"Nivel, calidad 1 [cm]",4,0.9,1.9,2.8,2.114
+"Nivel, calidad 1 [cm]",5,1.1,1.9,2.7,2.057
+"Nivel, calidad 1 [cm]",6,1.1,1.9,2.7,2.041
+"Nivel, calidad 1 [cm]",7,1.0,2.0,2.9,2.115
+"Nivel, calidad 1 [cm]",8,1.2,2.3,3.1,2.333
+"Nivel, calidad 1 [cm]",9,1.8,3.0,3.8,3.01
+"Nivel, calidad 1 [cm]",10,2.4,3.5,4.4,3.603
+"Nivel, calidad 1 [cm]",11,2.5,3.7,4.6,3.663
+"Nivel, calidad 1 [cm]",12,2.6,3.9,5.0,4.078
+"Nivel, calidad 1 [cm]",13,2.9,4.2,5.5,4.658
+"Nivel, calidad 1 [cm]",14,2.8,4.2,5.6,4.594
+"Nivel, calidad 1 [cm]",15,2.5,3.9,5.2,4.163
+"Nivel, calidad 1 [cm]",16,2.3,3.4,4.6,3.71
+"Nivel, calidad 1 [cm]",17,2.0,3.1,4.1,3.183
+"Nivel, calidad 1 [cm]",18,1.6,2.6,3.5,2.75
+"Nivel, calidad 1 [cm]",19,1.5,2.5,3.3,2.566
+"Nivel, calidad 1 [cm]",20,1.3,2.2,3.1,2.333
+"Nivel, calidad 1 [cm]",21,1.3,2.2,3.1,2.329
+"Nivel, calidad 1 [cm]",22,1.1,2.1,3.0,2.269
+"Nivel, calidad 1 [cm]",23,0.9,2.0,3.0,2.132
+Precipitación p1 [mm/h],0,0.0,0.0,0.0,0.288
+Precipitación p1 [mm/h],1,0.0,0.0,0.0,0.251
+Precipitación p1 [mm/h],2,0.0,0.0,0.0,0.279
+Precipitación p1 [mm/h],3,0.0,0.0,0.0,0.173
+Precipitación p1 [mm/h],4,0.0,0.0,0.0,0.052
+Precipitación p1 [mm/h],5,0.0,0.0,0.0,0.219
+Precipitación p1 [mm/h],6,0.0,0.0,0.0,0.044
+Precipitación p1 [mm/h],7,0.0,0.0,0.0,0.019
+Precipitación p1 [mm/h],8,0.0,0.0,0.0,0.012
+Precipitación p1 [mm/h],9,0.0,0.0,0.0,0.249
+Precipitación p1 [mm/h],10,0.0,0.0,0.0,0.252
+Precipitación p1 [mm/h],11,0.0,0.0,0.0,0.067
+Precipitación p1 [mm/h],12,0.0,0.0,0.0,0.093
+Precipitación p1 [mm/h],13,0.0,0.0,0.0,0.155
+Precipitación p1 [mm/h],14,0.0,0.0,0.0,0.515
+Precipitación p1 [mm/h],15,0.0,0.0,0.0,0.892
+Precipitación p1 [mm/h],16,0.0,0.0,0.0,0.759
+Precipitación p1 [mm/h],17,0.0,0.0,0.0,0.183
+Precipitación p1 [mm/h],18,0.0,0.0,0.0,0.136
+Precipitación p1 [mm/h],19,0.0,0.0,0.0,0.202
+Precipitación p1 [mm/h],20,0.0,0.0,0.0,0.091
+Precipitación p1 [mm/h],21,0.0,0.0,0.0,0.15
+Precipitación p1 [mm/h],22,0.0,0.0,0.0,0.299
+Precipitación p1 [mm/h],23,0.0,0.0,0.0,0.239

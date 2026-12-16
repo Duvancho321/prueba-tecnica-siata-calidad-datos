@@ -1,0 +1,18 @@
+estacion,regla,registros,pct
+meteorologica,"h fuera de [0, 100] %",0,0.0
+meteorologica,"t fuera de [5, 35] °C",0,0.0
+meteorologica,"pr fuera de [780, 850] hPa",0,0.0
+meteorologica,vv > vv_max,0,0.0
+meteorologica,dv = 0 con vv > 0,546,0.2512
+meteorologica,dv o dv_max = 360,608,0.2797
+meteorologica,p > 0 con h < 70 %,615,0.2829
+nivel,nivel < 0,11680,5.3746
+nivel,"nivel > 40 (máx. con calidad 1 = 36,2)",5053,2.3252
+nivel,salto > 50 en 1 min,26,0.012
+piranometro,radiacion < 0 W/m²,0,0.0
+piranometro,radiacion > 1361 W/m² (constante solar),98,0.0456
+piranometro,radiacion > 0 entre 00 y 10 h del archivo,0,0.0
+pluviometrica,p1 != p2,2071,0.9524
+pluviometrica,p1 > 0 con p2 = 0,878,0.4038
+pluviometrica,p2 > 0 con p1 = 0,898,0.413
+pluviometrica,p1 o p2 < 0,7,0.0032
