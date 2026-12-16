@@ -12,7 +12,7 @@ Solución de la evaluación técnica para el cargo de Científico de Datos (SIAT
 | `src/siata_qc/` | Paquete con carga, perfilamiento, reglas de calidad, anomalías, modelos y relaciones |
 | `tests/` | Pruebas automáticas de las reglas de calidad |
 | `scripts/` | Puntos de entrada (verificación de datos, pipeline completo) |
-| `dashboard/` | Prototipo de dashboard (Streamlit) |
+| `dashboard/` | Prototipo de dashboard (Dash) |
 | `outputs/` | Tablas derivadas y figuras versionables |
 | `data/raw/` | Datos originales (no se publican, ver abajo) |
 

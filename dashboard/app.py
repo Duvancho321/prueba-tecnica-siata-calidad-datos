@@ -1,1 +1,1 @@
-"""Prototipo de dashboard (Tarea F). Ejecutar: streamlit run dashboard/app.py"""
+"""Prototipo de dashboard (Tarea F) en Dash. Ejecutar: python dashboard/app.py"""
