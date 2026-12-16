@@ -1,0 +1,176 @@
+"""
+Tarea D: relaciones entre variables dentro y entre estaciones.
+
+Compara cada par en tres formas (original, sin ciclo diario y primera diferencia) para separar la
+correlación que solo comparte el ciclo del Sol de la que aporta información. Usa Spearman,
+información mutua y correlación cruzada con rezagos, y prueba una hipótesis: el nivel en la 803
+sube cuando llueve en la 35 o la 367.
+Usa las banderas de la Tarea C (data/processed/). Ejecutar desde la raíz: python scripts/tarea_d.py
+
+__author__: "Duvan Nieves"
+__version__: "0.0.1"
+__status__: "Developer"
+__changues__:
+    - [2026-12-16][Claude]: Primera versión de la Tarea D.
+"""
+from sys import path
+from pathlib import Path
+from numpy import sin, cos, radians, arange
+from numpy.random import default_rng
+from pandas import DataFrame, Timedelta, concat, read_parquet
+from matplotlib.pyplot import figure, rcParams
+from sklearn.feature_selection import mutual_info_regression
+
+path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+from siata_qc.models import horaria
+
+#%% CONFIGURACIÓN
+raiz      = Path(__file__).resolve().parents[1]
+tablas    = raiz / 'outputs' / 'tablas' / 'tarea_d'
+figs      = raiz / 'outputs' / 'figuras' / 'tarea_d'
+procesado = raiz / 'data' / 'processed'
+dpi       = 150
+rezagos   = range(-4, 13)
+n_perm    = 500
+semilla   = 0
+rcParams.update({'font.size': 10, 'axes.titlesize': 10, 'axes.titleweight': 'bold', 'axes.titlelocation': 'left'})
+[d.mkdir(parents=True, exist_ok=True) for d in (tablas, figs)]
+
+#%% SERIES HORARIAS COMUNES (hora local)
+ban  = {e: read_parquet(procesado / f'banderas_{e}.parquet') for e in ('meteorologica', 'nivel', 'piranometro', 'pluviometrica')}
+met  = ban['meteorologica']
+pirl = ban['piranometro'].set_axis(ban['piranometro'].index - Timedelta(hours=5))
+# el viento es circular: se promedian componentes u, v (de dónde sopla, convención meteorológica)
+ang  = radians(met['dv']['valor'])
+b_uv = met[[('vv', 'bandera'), ('dv', 'bandera')]].max(axis=1)
+# nivel solo con bandera 0: el episodio del 14-16 de marzo (meseta de ~22 cm sin lluvia, calidad 151
+# y sospechoso en la Tarea C) dominaría cualquier relación con la lluvia
+b_n  = ban['nivel']['nivel']['bandera'].replace(1, 2)
+x    = DataFrame({
+    't [°C]': horaria(met['t']['valor'], met['t']['bandera']),
+    'h [%]': horaria(met['h']['valor'], met['h']['bandera']),
+    'pr [hPa]': horaria(met['pr']['valor'], met['pr']['bandera']),
+    'u [m/s]': horaria(-met['vv']['valor'] * sin(ang), b_uv),
+    'v [m/s]': horaria(-met['vv']['valor'] * cos(ang), b_uv),
+    'radiacion [W/m²]': horaria(pirl['radiacion']['valor'], pirl['radiacion']['bandera']),
+    'lluvia 367 [mm]': horaria(met['p']['valor'], met['p']['bandera'], 'sum'),
+    'lluvia 35 [mm]': concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]['bandera'], 'sum')
+                              for c in ('p1', 'p2')], axis=1).max(axis=1, skipna=False),
+    'nivel [cm]': horaria(ban['nivel']['nivel']['valor'], b_n)})
+x    = x.loc[x['t [°C]'].index[0]:x['t [°C]'].index[-1]]
+
+#%% TRES FORMAS DE CADA SERIE (D1, D3)
+# sin ciclo diario: se resta la media de cada hora del día dentro de su mes, que sigue los cambios
+# lentos de amplitud (la radiación de diciembre no es la de abril) sin modelos que rellenen huecos
+# la lluvia no se transforma: restarle la media horaria rompe los empates en cero y ordena las horas
+# secas por la hora del día, lo que fabrica correlación entre las dos estaciones (0,66 → 0,92)
+llu    = [c for c in x if 'lluvia' in c]
+formas = {
+    'original': x,
+    'sin ciclo diario': (x - x.groupby([x.index.month, x.index.hour]).transform('mean')).assign(**x[llu]),
+    'primera diferencia': x.diff()}
+spear  = {f: z.corr(method='spearman', min_periods=500) for f, z in formas.items()}
+[s.round(3).to_csv(tablas / f"spearman_{f.replace(' ', '_')}.csv") for f, s in spear.items()]
+
+#%% INFORMACIÓN MUTUA Y CLASIFICACIÓN DE PARES (D3, D4)
+# la información mutua capta dependencia no monótona; se calcula sin ciclo diario para no medir otra
+# vez el Sol. No se calcula con lluvia: el estimador por vecinos se infla con miles de ceros empatados
+z      = formas['sin ciclo diario']
+pares  = [(a, b) for i, a in enumerate(x) for b in list(x)[i + 1:]]
+mi     = {(a, b): float('nan') if 'lluvia' in a + b else
+          mutual_info_regression(z[[a, b]].dropna()[[a]], z[[a, b]].dropna()[b], random_state=semilla)[0]
+          for a, b in pares}
+# umbrales de lectura, no de significancia: con n ~ 3600 casi todo es significativo
+tabla  = DataFrame([{'a': a, 'b': b, **{f'spearman_{f}': spear[f].loc[a, b] for f in formas}, 'mi_sin_ciclo': mi[(a, b)]}
+                    for a, b in pares])
+tabla['lectura'] = ['ciclo diario compartido' if abs(o) >= 0.3 and abs(d) < 0.15 else 'informativa' if abs(d) >= 0.3
+                    else 'débil' for o, d in zip(tabla['spearman_original'], tabla['spearman_sin ciclo diario'])]
+(tabla.round(3)
+    .sort_values('spearman_original', key=abs, ascending=False)
+    .to_csv(tablas / 'pares_tres_formas.csv', index=False))
+
+#%% LLUVIA ENTRE ESTACIONES SEGÚN LA RESOLUCIÓN (D2)
+# la 367 y la 35 miden la misma variable con equipos distintos: su acuerdo depende de la ventana
+p367 = horaria(met['p']['valor'], met['p']['bandera'], 'sum', 8, '10min')
+p35  = concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]['bandera'], 'sum', 8, '10min')
+               for c in ('p1', 'p2')], axis=1).max(axis=1, skipna=False)
+(DataFrame([{'resolucion': r,
+             'pearson': p367.resample(r).sum(min_count=n).corr(p35.resample(r).sum(min_count=n)),
+             'spearman': p367.resample(r).sum(min_count=n).corr(p35.resample(r).sum(min_count=n), method='spearman'),
+             'cociente_367_35': p367.resample(r).sum(min_count=n).sum() / p35.resample(r).sum(min_count=n).sum()}
+            for r, n in (('10min', 1), ('1h', 5), ('1D', 120))])
+    .round(3)
+    .to_csv(tablas / 'lluvia_367_vs_35_por_resolucion.csv', index=False))
+
+#%% HIPÓTESIS (D5): EL NIVEL SUBE CUANDO LLUEVE EN LA 35 O LA 367
+# H1: la anomalía del nivel (sin ciclo diario) es mayor en los intervalos de 30 min con lluvia que en
+# los secos, y la diferencia se mantiene unas horas. Nula: se desplaza la lluvia un número entero de
+# días, lo que conserva la hora de las lluvias de la tarde y rompe la coincidencia con el nivel.
+# Una correlación directa lluvia-cambio de nivel sale negativa solo por el ciclo diario: llueve en
+# la tarde y el nivel baja en la noche, con o sin lluvia.
+niv30 = horaria(ban['nivel']['nivel']['valor'], b_n, 'mean', 22, '30min')
+an30  = niv30 - niv30.groupby([niv30.index.month, niv30.index.hour]).transform('mean')
+llu30 = {'lluvia 35': concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]['bandera'], 'sum', 22,
+                                      '30min') for c in ('p1', 'p2')], axis=1).max(axis=1, skipna=False),
+         'lluvia 367': horaria(met['p']['valor'], met['p']['bandera'], 'sum', 22, '30min')}
+rng   = default_rng(semilla)
+dias  = rng.integers(3, len(an30) // 48 - 3, n_perm)
+cruz  = {}
+for nombre, ll in llu30.items():
+    ll  = ll.reindex(an30.index)
+    dif = lambda r: [an30.shift(-k)[r > 0].mean() - an30.shift(-k)[r == 0].mean() for k in rezagos]
+    obs = dif(ll)
+    nul = DataFrame([dif(ll.shift(int(d) * 48)) for d in dias], columns=list(rezagos))
+    cruz[nombre] = DataFrame({'rezago_min': [30 * k for k in rezagos], 'diferencia_cm': obs,
+                              'nula_p2_5': nul.quantile(0.025).to_numpy(), 'nula_p97_5': nul.quantile(0.975).to_numpy()})
+    pos = [k for k in rezagos if k >= 0]
+    cruz[nombre].attrs = {'n_lluvia': int((ll > 0).sum()), 'diferencia_simultanea_cm': obs[rezagos.index(0)],
+                          'p_simultaneo': (1 + (nul[0] >= obs[rezagos.index(0)]).sum()) / (1 + n_perm),
+                          'p_max_0_6h': (1 + (nul[pos].max(axis=1) >= max(obs[rezagos.index(0):])).sum()) / (1 + n_perm)}
+(concat(cruz, names=['serie'])
+    .round(4)
+    .to_csv(tablas / 'respuesta_nivel_a_lluvia.csv'))
+(DataFrame({k: {**c.attrs, 'n_permutaciones': n_perm}
+            for k, c in cruz.items()}).T
+    .round(4)
+    .to_csv(tablas / 'hipotesis_lluvia_nivel.csv'))
+
+# rezago de la temperatura respecto a la radiación, sin ciclo diario (D2 dentro de la física conocida)
+tr = DataFrame({'rezago_h': arange(-6, 7),
+                'spearman': [z['radiacion [W/m²]'].corr(z['t [°C]'].shift(-k), method='spearman') for k in range(-6, 7)]})
+tr.round(3).to_csv(tablas / 'correlacion_cruzada_radiacion_t.csv', index=False)
+
+#%% FIGURA: MATRICES DE SPEARMAN ORIGINAL Y SIN CICLO DIARIO
+etq = [c.split(' [')[0] for c in x]
+fig = figure(figsize=(12, 5.2))
+gs  = fig.add_gridspec(1, 3, width_ratios=[1, 1, 0.04], wspace=0.15)
+for j, f in enumerate(('original', 'sin ciclo diario')):
+    ax = fig.add_subplot(gs[j])
+    im = ax.imshow(spear[f].to_numpy(), cmap='RdBu_r', vmin=-1, vmax=1)
+    [ax.text(c, r, f'{spear[f].iat[r, c]:.2f}', ha='center', va='center', fontsize=7)
+     for r in range(len(etq)) for c in range(len(etq)) if r != c]
+    ax.set(xticks=range(len(etq)), yticks=range(len(etq)), title=f'Spearman, {f}')
+    ax.set_xticklabels(etq, rotation=45, ha='right')
+    ax.set_yticklabels(etq if j == 0 else [])
+fig.colorbar(im, cax=fig.add_subplot(gs[2]), label='ρ de Spearman [-]')
+fig.savefig(figs / 'matrices_spearman.png', dpi=dpi, bbox_inches='tight')
+
+#%% FIGURA: NIVEL ALREDEDOR DE LA LLUVIA Y RADIACIÓN → TEMPERATURA
+fig = figure(figsize=(12, 3.8))
+gs  = fig.add_gridspec(1, 2, wspace=0.25)
+ax  = fig.add_subplot(gs[0])
+[(ax.plot(c['rezago_min'] / 60, c['diferencia_cm'], color=col, marker=mk, ms=3, label=k),
+  ax.fill_between(c['rezago_min'] / 60, c['nula_p2_5'], c['nula_p97_5'], color=col, alpha=0.15, lw=0))
+ for (k, c), col, mk in zip(cruz.items(), ('#0072B2', '#E69F00'), ('o', 's'))]
+ax.axhline(0, color='#999999', lw=0.8)
+ax.set(xlabel='Tiempo desde el intervalo con lluvia [h]', ylabel='Nivel con lluvia − sin lluvia [cm]',
+       title='Anomalía del nivel 803 (banda: nula 95 %)')
+ax.legend(frameon=False)
+ax.spines[['top', 'right']].set_visible(False)
+ax  = fig.add_subplot(gs[1])
+ax.plot(tr['rezago_h'], tr['spearman'], color='#D55E00', marker='s', ms=3)
+ax.axvline(0, color='#999999', lw=0.8)
+ax.set(xlabel='Rezago de la temperatura respecto a la radiación [h]', ylabel='ρ de Spearman [-]',
+       title='Radiación y temperatura, sin ciclo diario')
+ax.spines[['top', 'right']].set_visible(False)
+fig.savefig(figs / 'lluvia_nivel_y_radiacion_t.png', dpi=dpi, bbox_inches='tight')
