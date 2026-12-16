@@ -77,3 +77,20 @@ def errores(real, pred, escala, inf=None, sup=None):
         'cobertura': nan if inf is None else ((real[ok] >= inf[ok]) & (real[ok] <= sup[ok])).mean(),
         'ancho': nan if inf is None else (sup[ok] - inf[ok]).mean(),
     }
+
+
+def conformal(real, inf, sup, origen, nivel=0.8, min_n=7):
+    """Ensancha un intervalo por cuantiles con los errores de orígenes anteriores (CQR).
+
+    Puntaje de no conformidad: max(inf - real, real - sup). Para cada origen se usa el cuantil
+    `nivel` de los puntajes de los orígenes previos de la misma serie y horizonte, así que no hay
+    fuga. Con menos de `min_n` orígenes previos devuelve NaN: no hay con qué calibrar.
+    Romano, Patterson y Candès (2019), Conformalized Quantile Regression.
+    """
+    q = (DataFrame({'s': DataFrame([inf - real, real - sup]).max(), 'o': origen})
+        .sort_values('o')['s']
+        .expanding(min_n)
+        .quantile(nivel)
+        .shift(1)
+        .reindex(real.index))
+    return inf - q, sup + q

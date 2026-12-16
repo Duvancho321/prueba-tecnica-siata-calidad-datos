@@ -23,7 +23,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import HistGradientBoostingClassifier
 
 path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-from siata_qc.models import horaria, rellenar, ets, directa, bosque_cuantil, escala_mase, errores
+from siata_qc.models import horaria, rellenar, ets, directa, bosque_cuantil, escala_mase, errores, conformal
 
 #%% CONFIGURACIÓN
 raiz      = Path(__file__).resolve().parents[1]
@@ -135,6 +135,11 @@ pron = concat(pron, ignore_index=True)
 # la radiación no puede ser negativa: se recorta el pronóstico, no el dato
 pron.loc[pron['variable'] == 'radiacion [W/m²]', ['ets', 'ets_inf', 'ets_sup', 'bosque', 'bosque_inf', 'bosque_sup']] = (
     pron.loc[pron['variable'] == 'radiacion [W/m²]', ['ets', 'ets_inf', 'ets_sup', 'bosque', 'bosque_inf', 'bosque_sup']].clip(lower=0))
+# propuesta pendiente de revisión: CQR por serie y horizonte con orígenes previos. Los 7 primeros
+# orígenes no tienen con qué calibrar, por eso la cobertura se compara en los orígenes 8 a 30.
+cqr  = [conformal(g['real'], g['bosque_inf'], g['bosque_sup'], g['origen'], nivel_pi)
+        for _, g in pron.groupby(['variable', 'h'])]
+pron = pron.join(concat([DataFrame({'bosque_cqr_inf': lo, 'bosque_cqr_sup': hi}) for lo, hi in cqr]))
 pron.to_parquet(procesado / 'pronosticos_tarea_b.parquet', index=False)
 
 escala = {k: escala_mase(s.loc[:inicio_ev - Timedelta(hours=1)]) for k, s in y.items()}
@@ -195,9 +200,15 @@ for j, k in enumerate(y):
 fig.savefig(figs / 'mase_por_horizonte.png', dpi=dpi, bbox_inches='tight')
 
 #%% FIGURA: CALIBRACIÓN (COBERTURA POR HORIZONTE Y DIAGRAMA DE FIABILIDAD DE LLUVIA)
+cal = pron[pron['origen'] >= origenes[reajuste]]
 cob = DataFrame([{'variable': k, 'modelo': m, 'h': h,
                   'cobertura': ((g['real'] >= g[f'{m}_inf']) & (g['real'] <= g[f'{m}_sup']))[g['real'].notna()].mean()}
-                 for (k, h), g in pron.groupby(['variable', 'h']) for m in ('ets', 'bosque')])
+                 for (k, h), g in cal.groupby(['variable', 'h']) for m in ('ets', 'bosque', 'bosque_cqr')])
+(DataFrame([{'variable': k, 'modelo': m, **errores(g['real'], g['bosque'] if m == 'bosque_cqr' else g[m], escala[k],
+                                                    g[f'{m}_inf'], g[f'{m}_sup'])}
+            for k, g in cal.groupby('variable') for m in ('ets', 'bosque', 'bosque_cqr')])
+    .round(3)
+    .to_csv(tablas / 'cobertura_conformal.csv', index=False))
 cob.round(3).to_csv(tablas / 'cobertura_por_horizonte.csv', index=False)
 fig = figure(figsize=(12, 3.8))
 gs  = fig.add_gridspec(1, 4, wspace=0.3)
@@ -205,7 +216,7 @@ axs = [fig.add_subplot(gs[0])]
 axs += [fig.add_subplot(gs[j], sharey=axs[0]) for j in (1, 2)]
 for ax, k in zip(axs, y):
     [ax.plot(d['h'], d['cobertura'], color=c, marker=mk, ms=3, label=m)
-     for (m, d), c, mk in zip(cob[cob['variable'] == k].groupby('modelo'), ('#D55E00', '#0072B2'), ('s', 'o'))]
+     for (m, d), c, mk in zip(cob[cob['variable'] == k].groupby('modelo'), ('#D55E00', '#CC79A7', '#0072B2'), ('s', '^', 'o'))]
     ax.axhline(nivel_pi, color='#999999', ls='--', lw=0.8)
     ax.set(xlabel='Horizonte [h]', title=k, ylim=(0, 1), xticks=range(0, 25, 6))
     ax.spines[['top', 'right']].set_visible(False)
