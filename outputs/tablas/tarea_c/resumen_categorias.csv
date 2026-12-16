@@ -1,0 +1,36 @@
+estacion,variable,categoria,eventos,minutos
+meteorologica,dv,comunicación (sin dato),21,42
+meteorologica,dv,evento físico probable,195,331
+meteorologica,dv,sin causa asignada (revisión manual),521,757
+meteorologica,h,comunicación (sin dato),15,30
+meteorologica,h,evento físico probable,241,7655
+meteorologica,h,falla de sensor,217,8741
+meteorologica,h,sin causa asignada (revisión manual),446,6634
+meteorologica,p,comunicación (sin dato),21,42
+meteorologica,p,evento físico probable,174,317
+meteorologica,p,falla de sensor,1292,1698
+meteorologica,p,sin causa asignada (revisión manual),521,757
+meteorologica,pr,comunicación (sin dato),20,40
+meteorologica,pr,evento físico probable,236,2923
+meteorologica,pr,falla de sensor,18,19
+meteorologica,pr,sin causa asignada (revisión manual),541,3186
+meteorologica,t,comunicación (sin dato),11,22
+meteorologica,t,evento físico probable,248,8722
+meteorologica,t,sin causa asignada (revisión manual),502,7338
+meteorologica,vv,comunicación (sin dato),21,42
+meteorologica,vv,evento físico probable,195,331
+meteorologica,vv,sin causa asignada (revisión manual),521,757
+nivel,nivel,comunicación (sin dato),13,95
+nivel,nivel,configuración (cero del sensor),2660,10774
+nivel,nivel,evento físico probable,83,602
+nivel,nivel,falla de sensor,12,5227
+nivel,nivel,sin causa asignada (revisión manual),425,20300
+piranometro,radiacion,comunicación (sin dato),207,2617
+piranometro,radiacion,evento físico probable,929,1073
+piranometro,radiacion,falla de sensor,3,4
+pluviometrica,p1,comunicación (sin dato),6,7
+pluviometrica,p1,evento físico probable,43,1083
+pluviometrica,p1,falla de sensor,24,24
+pluviometrica,p2,comunicación (sin dato),6,7
+pluviometrica,p2,evento físico probable,43,1083
+pluviometrica,p2,falla de sensor,36,36

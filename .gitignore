@@ -15,3 +15,7 @@ venv/
 # Entorno y secretos
 .env
 .DS_Store
+
+# Series con banderas: contienen los valores originales, se regeneran con los scripts
+data/processed/*
+!data/processed/.gitkeep

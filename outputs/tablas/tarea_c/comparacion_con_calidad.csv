@@ -1,0 +1,17 @@
+estacion,metodo,marcados,etiqueta,vp,fp,fn,precision,recall,f1
+meteorologica,reglas,10512,685,501,10011,184,0.048,0.731,0.089
+nivel,reglas,16754,26276,9425,7329,16851,0.563,0.359,0.438
+piranometro,reglas,4,1730,4,0,1726,1.0,0.002,0.005
+pluviometrica,reglas,60,3052,55,5,2997,0.917,0.018,0.035
+meteorologica,stl_mad,22087,685,76,22011,609,0.003,0.111,0.007
+nivel,stl_mad,24891,26276,8534,16357,17742,0.343,0.325,0.334
+piranometro,stl_mad,0,1730,0,0,1730,,0.0,0.0
+pluviometrica,stl_mad,0,3052,0,0,3052,,0.0,0.0
+meteorologica,isolation_forest,1087,685,0,1087,685,0.0,0.0,0.0
+nivel,isolation_forest,1087,26276,862,225,25414,0.793,0.033,0.063
+piranometro,isolation_forest,1074,1730,102,972,1628,0.095,0.059,0.073
+pluviometrica,isolation_forest,1083,3052,0,1083,3052,0.0,0.0,0.0
+meteorologica,reglas o estadísticos,32652,685,538,32114,147,0.016,0.785,0.032
+nivel,reglas o estadísticos,36876,26276,13365,23511,12911,0.362,0.509,0.423
+piranometro,reglas o estadísticos,1077,1730,105,972,1625,0.097,0.061,0.075
+pluviometrica,reglas o estadísticos,1143,3052,55,1088,2997,0.048,0.018,0.026

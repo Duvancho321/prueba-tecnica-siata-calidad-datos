@@ -1,0 +1,18 @@
+estacion,codigo_calidad,minutos,evidencia,interpretacion_inferida,confianza,frac_marcada_por_reglas
+meteorologica,154.0,105,h fija en 100 % durante ~1 h de madrugada,humedad congelada o saturación sostenida,media,1.0
+meteorologica,1511.0,508,"p = 0,01 en minutos aislados, sin lluvia en la estación 35",pulso de lluvia no confirmado,media,0.78
+meteorologica,1567.0,72,"vv, vv_max y dv en 0 por bloques de hasta 49 min, de tarde",viento congelado en cero,alta,0.0
+nivel,2.0,42,29 bloques cortos,sin interpretación con estos datos,baja,0.0
+nivel,151.0,7955,"saltos a 150-344 cm sin lluvia previa, bloques de horas",salto o lectura espuria del sensor,alta,0.594
+nivel,251.0,394,2 bloques largos en diciembre con valores > 150 cm,variante de 151 (salto o lectura espuria),media,1.0
+nivel,1502.0,14333,miles de bloques cortos con valores típicos,sin interpretación con estos datos,baja,0.092
+nivel,1504.0,2987,valores negativos de madrugada en diciembre,nivel bajo el cero de referencia,alta,1.0
+nivel,2502.0,565,bloques en diciembre,sin interpretación con estos datos,baja,0.0
+piranometro,1582.0,977,valores bajos al amanecer y al atardecer,radiación con Sol bajo (crepúsculo),media,0.0
+piranometro,1583.0,753,"mediana 1154 W/m² y máx. 1611, pero un 25 % bajo 34 W/m²",radiación alta respecto a un umbral fijo,baja,0.005
+pluviometrica,2.0,2944,un bloque de 2944 min en diciembre,mantenimiento o dato en revisión,baja,0.0
+pluviometrica,151.0,9,"9 minutos, incluye -999",valor de relleno del registrador,media,0.0
+pluviometrica,251.0,1,1 minuto,sin interpretación con estos datos,baja,0.0
+pluviometrica,1511.0,43,p1 > 0 con p2 = 0,basculada solo en el pluviómetro 1,alta,0.488
+pluviometrica,1512.0,54,p2 > 0 con p1 = 0,basculada solo en el pluviómetro 2,alta,0.63
+pluviometrica,2512.0,1,1 minuto,sin interpretación con estos datos,baja,0.0

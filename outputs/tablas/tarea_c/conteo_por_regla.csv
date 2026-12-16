@@ -1,0 +1,39 @@
+motivo,minutos,estacion,variable
+extremo con respaldo físico,8763,meteorologica,t
+anomalía estadística sin causa asignada,7276,meteorologica,t
+faltante,43,meteorologica,t
+constante ≥ 30 min,8808,meteorologica,h
+extremo con respaldo físico,7479,meteorologica,h
+anomalía estadística sin causa asignada,6729,meteorologica,h
+faltante,43,meteorologica,h
+salto > 10 %/min,1,meteorologica,h
+anomalía estadística sin causa asignada,3089,meteorologica,pr
+extremo con respaldo físico,3015,meteorologica,pr
+faltante,43,meteorologica,pr
+salto > 1 hPa/min,21,meteorologica,pr
+anomalía estadística sin causa asignada,757,meteorologica,vv
+extremo con respaldo físico,330,meteorologica,vv
+faltante,43,meteorologica,vv
+anomalía estadística sin causa asignada,757,meteorologica,dv
+extremo con respaldo físico,330,meteorologica,dv
+faltante,43,meteorologica,dv
+no confirmada por la estación 35 (±30 min),1384,meteorologica,p
+anomalía estadística sin causa asignada,757,meteorologica,p
+p > 0 con h < 70 %,615,meteorologica,p
+extremo con respaldo físico,303,meteorologica,p
+faltante,43,meteorologica,p
+anomalía estadística sin causa asignada,18981,nivel,nivel
+bajo el cero de referencia,11680,nivel,nivel
+> 60 cm con < 5 mm en 3 h,5042,nivel,nivel
+extremo con respaldo físico,1141,nivel,nivel
+faltante,122,nivel,nivel
+salto > 20 cm/min con < 5 mm en 3 h,54,nivel,nivel
+faltante,2617,piranometro,radiacion
+extremo con respaldo físico,1073,piranometro,radiacion
+sobre el límite extremadamente raro (BSRN),4,piranometro,radiacion
+extremo con respaldo físico,1083,pluviometrica,p1
+no confirmada por p2 (±30 min),24,pluviometrica,p1
+faltante,7,pluviometrica,p1
+extremo con respaldo físico,1083,pluviometrica,p2
+no confirmada por p1 (±30 min),36,pluviometrica,p2
+faltante,7,pluviometrica,p2
