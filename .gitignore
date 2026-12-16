@@ -2,7 +2,7 @@
 data/raw/*
 !data/raw/.gitkeep
 *.csv
-!outputs/tablas/*.csv
+!outputs/tablas/**/*.csv
 
 # Python
 __pycache__/
