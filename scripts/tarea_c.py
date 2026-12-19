@@ -14,6 +14,7 @@ __changues__:
     - [2026-12-19][Claude]: Columna bandera pasa a bandera_qc.
     - [2026-12-19][Claude]: Evidencia de códigos de nivel y radiación.
     - [2026-12-19][Claude]: Código 2 confiable y significados publicados.
+    - [2026-12-19][Claude]: Ráfaga menor que la media pasa a malo.
 """
 from sys import path
 from pathlib import Path
@@ -76,7 +77,7 @@ reglas      = {
         'constante ≥ 60 min': (persistencia(met['pr'], 60), sospechoso)},
     ('meteorologica', 'vv'): {
         'fuera de [0, 50] m/s': (rango(met['vv'], 0, 50), malo),
-        'vv > vv_max': (met['vv'] > met['vv_max'], sospechoso),
+        'vv > vv_max': (met['vv'] > met['vv_max'], malo),
         'vv, vv_max y dv en 0 ≥ 15 min': (persistencia(viento_cero.where(viento_cero == 1), 15), sospechoso)},
     ('meteorologica', 'dv'): {
         'fuera de [0, 360] °': (rango(met['dv'], 0, 360), malo),
