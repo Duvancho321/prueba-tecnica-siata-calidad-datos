@@ -1,0 +1,7 @@
+estacion_a,estacion_b,distancia_km
+meteorologica,nivel,0.242
+meteorologica,piranometro,21.644
+meteorologica,pluviometrica,0.0
+nivel,piranometro,21.884
+nivel,pluviometrica,0.242
+piranometro,pluviometrica,21.644

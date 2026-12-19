@@ -9,7 +9,7 @@ codigo_calidad,minutos,reglas,stl_mad,isolation_forest,reglas o estadísticos,es
 1504.0,2987,1.0,0.263,0.0,1.0,nivel
 2502.0,565,0.0,0.296,0.0,0.296,nivel
 1582.0,977,0.0,0.0,0.0,0.0,piranometro
-1583.0,753,0.005,0.0,0.135,0.139,piranometro
+1583.0,753,0.008,0.0,0.12,0.126,piranometro
 2.0,2944,0.0,0.0,0.0,0.0,pluviometrica
 151.0,9,0.0,0.0,0.0,0.0,pluviometrica
 251.0,1,0.0,0.0,0.0,0.0,pluviometrica

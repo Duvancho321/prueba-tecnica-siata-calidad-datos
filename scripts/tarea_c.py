@@ -13,6 +13,7 @@ __changues__:
     - [2026-12-16][Claude]: Primera versión de la Tarea C.
     - [2026-12-19][Claude]: Columna bandera pasa a bandera_qc.
     - [2026-12-19][Claude]: Evidencia de códigos de nivel y radiación.
+    - [2026-12-19][Claude]: Código 2 confiable y significados publicados.
 """
 from sys import path
 from pathlib import Path
@@ -36,9 +37,8 @@ colores   = {0: '#999999', 1: '#E69F00', 2: '#D55E00', 9: '#000000'}
 rcParams.update({'font.size': 10, 'axes.titlesize': 10, 'axes.titleweight': 'bold', 'axes.titlelocation': 'left'})
 [d.mkdir(parents=True, exist_ok=True) for d in (tablas, figs, procesado)]
 
-# supuesto: no hay coordenadas en los archivos; se usa el centro del valle de Aburrá. Un error de
-# ~10 km mueve la hora solar menos de un minuto.
-lat, lon = 6.25, -75.58
+# los archivos no traen coordenadas: se usan las del piranómetro 6004 en el repositorio de datos de SIATA
+lat, lon = estaciones['piranometro']['ubicacion']['lat'], estaciones['piranometro']['ubicacion']['lon']
 
 #%% CARGA EN MALLA DE 1 MIN
 # meteorológica, nivel y pluviométrica ya están en hora local; el piranómetro queda en su hora de
@@ -140,9 +140,10 @@ x_if = {
 bos = {e: bosque(x) for e, x in x_if.items()}
 
 #%% COMPARACIÓN CON LA COLUMNA CALIDAD (C3)
-# etiqueta débil: calidad distinta de 1. Se compara por minuto y por estación, porque calidad es
+# etiqueta débil: calidad dudosa, es decir distinta de 1 y de 2 (según la guía publicada, el 2 es un dato
+# confiable recuperado fuera de tiempo real). Se compara por minuto y por estación, porque calidad es
 # una sola columna para todas las variables de la estación.
-etiq = {e: r['calidad'].notna() & (r['calidad'] != 1) for e, r in reg.items()}
+etiq = {e: r['calidad'].notna() & ~r['calidad'].isin([1, 2]) for e, r in reg.items()}
 regl = {e: concat([f['bandera_qc'].isin([1, 2]) for (s, _), f in flag.items() if s == e], axis=1).any(axis=1)
         for e in reg}
 stle = {e: concat([m for (s, _), m in stl.items() if s == e] or [Series(False, index=reg[e].index)], axis=1).any(axis=1)
@@ -152,7 +153,7 @@ meto = {'reglas': regl, 'stl_mad': stle, 'isolation_forest': bos,
 comp = DataFrame([{'estacion': e, 'metodo': n, **metricas(m[e], etiq[e])} for n, m in meto.items() for e in reg])
 comp.round(3).to_csv(tablas / 'comparacion_con_calidad.csv', index=False)
 
-(concat([DataFrame({'reglas': regl[e], 'estadisticos': stle[e] | bos[e], 'calidad_no_1': etiq[e]})
+(concat([DataFrame({'reglas': regl[e], 'estadisticos': stle[e] | bos[e], 'calidad_dudosa': etiq[e]})
     .value_counts()
     .rename('minutos')
     .reset_index()
@@ -257,13 +258,14 @@ cods = (1, 1582, 1583)
     .to_csv(tablas / 'evidencia_codigos_piranometro.csv', index=False))
 
 #%% DICCIONARIO INFERIDO DE CÓDIGOS DE CALIDAD (C5)
-# interpretación inferida de la estructura temporal, los valores y la comparación con las reglas;
-# no hay documentación oficial de estos códigos y debe validarse con el equipo de SIATA.
+# interpretación inferida de la estructura temporal, los valores y la comparación con las reglas. Los
+# archivos de la prueba no traen diccionario: la inferencia se hizo primero y después se contrastó con
+# las guías publicadas en el repositorio de datos de SIATA.
 interpretacion = {
     ('meteorologica', 154): ('h fija en 100 % durante ~1 h de madrugada', 'humedad congelada o saturación sostenida', 'media'),
     ('meteorologica', 1511): ('p = 0,01 en minutos aislados, sin lluvia en la estación 35', 'pulso de lluvia no confirmado', 'media'),
     ('meteorologica', 1567): ('vv, vv_max y dv en 0 por bloques de hasta 49 min, de tarde', 'viento congelado en cero', 'alta'),
-    ('nivel', 2): ('29 bloques cortos', 'sin interpretación con estos datos', 'baja'),
+    ('nivel', 2): ('29 bloques cortos', 'dato confiable recuperado fuera de tiempo real', 'alta'),
     ('nivel', 151): ('saltos a 150-344 cm sin lluvia previa, bloques de horas', 'salto o lectura espuria del sensor', 'alta'),
     ('nivel', 251): ('2 bloques largos en diciembre con valores > 150 cm', 'variante de 151 (salto o lectura espuria)', 'media'),
     ('nivel', 1502): ('bloques cortos con más variación minuto a minuto que el código 1; con lluvia previa en menos minutos que el código 1 (evidencia_codigos_nivel.csv)', 'oscilación de corto plazo del nivel no asociada a lluvia', 'media'),
@@ -271,19 +273,44 @@ interpretacion = {
     ('nivel', 2502): ('bloques cortos con más variación minuto a minuto que el código 1, casi todos en diciembre (evidencia_codigos_nivel.csv)', 'oscilación de corto plazo del nivel, de comportamiento similar al 1502', 'media'),
     ('piranometro', 1582): ('radiación casi nula con el Sol en el horizonte (evidencia_codigos_piranometro.csv)', 'radiación con Sol bajo (amanecer y atardecer)', 'alta'),
     ('piranometro', 1583): ('con el Sol alto, mediana cercana al valor extraterrestre y casi un tercio de los minutos bajo 100 W/m² (evidencia_codigos_piranometro.csv)', 'radiación inconsistente con la altura del Sol, en ambos sentidos', 'media'),
-    ('pluviometrica', 2): ('un bloque de 2944 min en diciembre', 'mantenimiento o dato en revisión', 'baja'),
+    ('pluviometrica', 2): ('un bloque de 2944 min en diciembre', 'dato confiable recuperado fuera de tiempo real', 'alta'),
     ('pluviometrica', 151): ('9 minutos, incluye -999', 'valor de relleno del registrador', 'media'),
     ('pluviometrica', 251): ('1 minuto', 'sin interpretación con estos datos', 'baja'),
     ('pluviometrica', 1511): ('p1 > 0 con p2 = 0', 'basculada solo en el pluviómetro 1', 'alta'),
     ('pluviometrica', 1512): ('p2 > 0 con p1 = 0', 'basculada solo en el pluviómetro 2', 'alta'),
     ('pluviometrica', 2512): ('1 minuto', 'sin interpretación con estos datos', 'baja'),
 }
+# significado publicado en las guías «Generalidades» de cada red (repositorio de datos de SIATA, versión del
+# 25-11-2024) y relación con lo inferido: coincide, complementa, difiere o corregida tras la guía (la
+# inferencia inicial del código 2 fue «sin interpretación» y «mantenimiento», y la guía la corrigió)
+publicado = {
+    ('meteorologica', 154): ('dudosa en humedad relativa, tiempo real', 'coincide'),
+    ('meteorologica', 1511): ('dudosa en precipitación, tiempo real', 'coincide'),
+    ('meteorologica', 1567): ('combinación de dudosa en magnitud y en dirección del viento (se combinan por dígito)', 'coincide'),
+    ('nivel', 2): ('confiable, no obtenido en tiempo real', 'corregida tras la guía'),
+    ('nivel', 151): ('dudosa en tiempo real, sin causa', 'complementa'),
+    ('nivel', 251): ('dudosa, no obtenida en tiempo real, sin causa', 'coincide'),
+    ('nivel', 1502): ('dudosa por oscilaciones fuera de rango, tiempo real', 'coincide'),
+    ('nivel', 1504): ('descrita igual que el 1502 (oscilaciones fuera de rango); el 2504 es degradación del lecho', 'difiere'),
+    ('nivel', 2502): ('dudosa por oscilaciones fuera de rango, no obtenida en tiempo real', 'coincide'),
+    ('piranometro', 1582): ('dudosa por valores mayores a cero durante la noche', 'coincide'),
+    ('piranometro', 1583): ('dudosa por superar la radiación teórica', 'coincide'),
+    ('pluviometrica', 2): ('confiable, no obtenido en tiempo real', 'corregida tras la guía'),
+    ('pluviometrica', 151): ('dudosa en ambos pluviómetros, tiempo real; -999 es dato faltante', 'complementa'),
+    ('pluviometrica', 251): ('dudosa en ambos pluviómetros, no obtenida en tiempo real', 'coincide'),
+    ('pluviometrica', 1511): ('dudosa en el pluviómetro 1, tiempo real', 'coincide'),
+    ('pluviometrica', 1512): ('dudosa en el pluviómetro 2, tiempo real', 'coincide'),
+    ('pluviometrica', 2512): ('dudosa en el pluviómetro 2, no obtenida en tiempo real', 'coincide'),
+}
 (recall_codigo
     .assign(evidencia=lambda d: [interpretacion.get((e, int(c)), ('', '', ''))[0] for e, c in zip(d['estacion'], d['codigo_calidad'])],
             interpretacion_inferida=lambda d: [interpretacion.get((e, int(c)), ('', '', ''))[1] for e, c in zip(d['estacion'], d['codigo_calidad'])],
-            confianza=lambda d: [interpretacion.get((e, int(c)), ('', '', ''))[2] for e, c in zip(d['estacion'], d['codigo_calidad'])])
+            confianza=lambda d: [interpretacion.get((e, int(c)), ('', '', ''))[2] for e, c in zip(d['estacion'], d['codigo_calidad'])],
+            significado_publicado=lambda d: [publicado.get((e, int(c)), ('', ''))[0] for e, c in zip(d['estacion'], d['codigo_calidad'])],
+            relacion_con_publicado=lambda d: [publicado.get((e, int(c)), ('', ''))[1] for e, c in zip(d['estacion'], d['codigo_calidad'])])
     .rename(columns={'reglas': 'frac_marcada_por_reglas'})
-    [['estacion', 'codigo_calidad', 'minutos', 'evidencia', 'interpretacion_inferida', 'confianza', 'frac_marcada_por_reglas']]
+    [['estacion', 'codigo_calidad', 'minutos', 'evidencia', 'interpretacion_inferida', 'confianza', 'frac_marcada_por_reglas',
+      'significado_publicado', 'relacion_con_publicado']]
     .round(3)
     .to_csv(tablas / 'diccionario_codigos_inferido.csv', index=False))
 

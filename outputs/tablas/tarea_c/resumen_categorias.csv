@@ -26,8 +26,8 @@ nivel,nivel,evento físico probable,83,602
 nivel,nivel,falla de sensor,12,5227
 nivel,nivel,sin causa asignada (revisión manual),425,20300
 piranometro,radiacion,comunicación (sin dato),207,2617
-piranometro,radiacion,evento físico probable,929,1073
-piranometro,radiacion,falla de sensor,3,4
+piranometro,radiacion,evento físico probable,919,1074
+piranometro,radiacion,falla de sensor,4,5
 pluviometrica,p1,comunicación (sin dato),6,7
 pluviometrica,p1,evento físico probable,43,1083
 pluviometrica,p1,falla de sensor,24,24

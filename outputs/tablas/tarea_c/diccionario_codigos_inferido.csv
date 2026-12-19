@@ -1,18 +1,18 @@
-estacion,codigo_calidad,minutos,evidencia,interpretacion_inferida,confianza,frac_marcada_por_reglas
-meteorologica,154.0,105,h fija en 100 % durante ~1 h de madrugada,humedad congelada o saturación sostenida,media,1.0
-meteorologica,1511.0,508,"p = 0,01 en minutos aislados, sin lluvia en la estación 35",pulso de lluvia no confirmado,media,0.78
-meteorologica,1567.0,72,"vv, vv_max y dv en 0 por bloques de hasta 49 min, de tarde",viento congelado en cero,alta,0.0
-nivel,2.0,42,29 bloques cortos,sin interpretación con estos datos,baja,0.0
-nivel,151.0,7955,"saltos a 150-344 cm sin lluvia previa, bloques de horas",salto o lectura espuria del sensor,alta,0.594
-nivel,251.0,394,2 bloques largos en diciembre con valores > 150 cm,variante de 151 (salto o lectura espuria),media,1.0
-nivel,1502.0,14333,bloques cortos con más variación minuto a minuto que el código 1; con lluvia previa en menos minutos que el código 1 (evidencia_codigos_nivel.csv),oscilación de corto plazo del nivel no asociada a lluvia,media,0.092
-nivel,1504.0,2987,todos con nivel negativo y solo en diciembre; otros minutos negativos conservan el código 1 (evidencia_codigos_nivel.csv),"nivel bajo el cero de referencia, marcado solo en diciembre",alta,1.0
-nivel,2502.0,565,"bloques cortos con más variación minuto a minuto que el código 1, casi todos en diciembre (evidencia_codigos_nivel.csv)","oscilación de corto plazo del nivel, de comportamiento similar al 1502",media,0.0
-piranometro,1582.0,977,radiación casi nula con el Sol en el horizonte (evidencia_codigos_piranometro.csv),radiación con Sol bajo (amanecer y atardecer),alta,0.0
-piranometro,1583.0,753,"con el Sol alto, mediana cercana al valor extraterrestre y casi un tercio de los minutos bajo 100 W/m² (evidencia_codigos_piranometro.csv)","radiación inconsistente con la altura del Sol, en ambos sentidos",media,0.005
-pluviometrica,2.0,2944,un bloque de 2944 min en diciembre,mantenimiento o dato en revisión,baja,0.0
-pluviometrica,151.0,9,"9 minutos, incluye -999",valor de relleno del registrador,media,0.0
-pluviometrica,251.0,1,1 minuto,sin interpretación con estos datos,baja,0.0
-pluviometrica,1511.0,43,p1 > 0 con p2 = 0,basculada solo en el pluviómetro 1,alta,0.488
-pluviometrica,1512.0,54,p2 > 0 con p1 = 0,basculada solo en el pluviómetro 2,alta,0.63
-pluviometrica,2512.0,1,1 minuto,sin interpretación con estos datos,baja,0.0
+estacion,codigo_calidad,minutos,evidencia,interpretacion_inferida,confianza,frac_marcada_por_reglas,significado_publicado,relacion_con_publicado
+meteorologica,154.0,105,h fija en 100 % durante ~1 h de madrugada,humedad congelada o saturación sostenida,media,1.0,"dudosa en humedad relativa, tiempo real",coincide
+meteorologica,1511.0,508,"p = 0,01 en minutos aislados, sin lluvia en la estación 35",pulso de lluvia no confirmado,media,0.78,"dudosa en precipitación, tiempo real",coincide
+meteorologica,1567.0,72,"vv, vv_max y dv en 0 por bloques de hasta 49 min, de tarde",viento congelado en cero,alta,0.0,combinación de dudosa en magnitud y en dirección del viento (se combinan por dígito),coincide
+nivel,2.0,42,29 bloques cortos,dato confiable recuperado fuera de tiempo real,alta,0.0,"confiable, no obtenido en tiempo real",corregida tras la guía
+nivel,151.0,7955,"saltos a 150-344 cm sin lluvia previa, bloques de horas",salto o lectura espuria del sensor,alta,0.594,"dudosa en tiempo real, sin causa",complementa
+nivel,251.0,394,2 bloques largos en diciembre con valores > 150 cm,variante de 151 (salto o lectura espuria),media,1.0,"dudosa, no obtenida en tiempo real, sin causa",coincide
+nivel,1502.0,14333,bloques cortos con más variación minuto a minuto que el código 1; con lluvia previa en menos minutos que el código 1 (evidencia_codigos_nivel.csv),oscilación de corto plazo del nivel no asociada a lluvia,media,0.092,"dudosa por oscilaciones fuera de rango, tiempo real",coincide
+nivel,1504.0,2987,todos con nivel negativo y solo en diciembre; otros minutos negativos conservan el código 1 (evidencia_codigos_nivel.csv),"nivel bajo el cero de referencia, marcado solo en diciembre",alta,1.0,descrita igual que el 1502 (oscilaciones fuera de rango); el 2504 es degradación del lecho,difiere
+nivel,2502.0,565,"bloques cortos con más variación minuto a minuto que el código 1, casi todos en diciembre (evidencia_codigos_nivel.csv)","oscilación de corto plazo del nivel, de comportamiento similar al 1502",media,0.0,"dudosa por oscilaciones fuera de rango, no obtenida en tiempo real",coincide
+piranometro,1582.0,977,radiación casi nula con el Sol en el horizonte (evidencia_codigos_piranometro.csv),radiación con Sol bajo (amanecer y atardecer),alta,0.0,dudosa por valores mayores a cero durante la noche,coincide
+piranometro,1583.0,753,"con el Sol alto, mediana cercana al valor extraterrestre y casi un tercio de los minutos bajo 100 W/m² (evidencia_codigos_piranometro.csv)","radiación inconsistente con la altura del Sol, en ambos sentidos",media,0.008,dudosa por superar la radiación teórica,coincide
+pluviometrica,2.0,2944,un bloque de 2944 min en diciembre,dato confiable recuperado fuera de tiempo real,alta,0.0,"confiable, no obtenido en tiempo real",corregida tras la guía
+pluviometrica,151.0,9,"9 minutos, incluye -999",valor de relleno del registrador,media,0.0,"dudosa en ambos pluviómetros, tiempo real; -999 es dato faltante",complementa
+pluviometrica,251.0,1,1 minuto,sin interpretación con estos datos,baja,0.0,"dudosa en ambos pluviómetros, no obtenida en tiempo real",coincide
+pluviometrica,1511.0,43,p1 > 0 con p2 = 0,basculada solo en el pluviómetro 1,alta,0.488,"dudosa en el pluviómetro 1, tiempo real",coincide
+pluviometrica,1512.0,54,p2 > 0 con p1 = 0,basculada solo en el pluviómetro 2,alta,0.63,"dudosa en el pluviómetro 2, tiempo real",coincide
+pluviometrica,2512.0,1,1 minuto,sin interpretación con estos datos,baja,0.0,"dudosa en el pluviómetro 2, no obtenida en tiempo real",coincide

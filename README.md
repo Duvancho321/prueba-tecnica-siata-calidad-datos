@@ -19,15 +19,20 @@ el problema no es la cantidad de datos sino la confiabilidad de algunas medicion
    saltos a 150-344 cm en días sin lluvia, que SIATA ya había marcado con el código 151, y del 14 al 16 de marzo el
    nivel subió unos 22 cm sin que lloviera en ninguna de las dos estaciones pluviométricas. Un dato así puede disparar
    una alerta falsa o tapar una real.
-2. **Los dos pluviómetros no coinciden en cantidad.** La 367 y la 35 coinciden en qué días llueve (correlación de
-   rangos de 0,96 a escala diaria), pero la 367 acumula el 29 % de lo que acumula la 35. Con estos datos no se puede
-   distinguir un problema de calibración de una diferencia real por la distancia entre las estaciones.
-3. **El piranómetro parece registrar en hora UTC.** Leído como hora local, marcaría radiación de noche en 39 767
-   minutos; leído como UTC, en ninguno. El archivo no declara la zona horaria.
-4. **La columna de calidad de SIATA no tiene diccionario.** Además del 1 (dato bueno) hay 13 códigos, cuyo significado
-   se infirió de los datos. En el nivel, las reglas automáticas de la Tarea C encuentran el 36 % de los minutos que
-   SIATA marcó, y SIATA marcó el 56 % de lo que ellas encuentran. Sin un diccionario oficial no se puede saber cuántas
-   de esas diferencias son errores de las reglas y cuántas del marcado original.
+2. **Los dos pluviómetros no coinciden en cantidad, aunque comparten sitio.** La 367 y la 35 coinciden en qué días
+   llueve (correlación de rangos de 0,96 a escala diaria), pero la 367 acumula el 29 % de lo que acumula la 35. El
+   repositorio de datos de SIATA publica la misma coordenada para las dos (I.E. Joaquín Vallejo Arbeláez), por lo que
+   la distancia no explica la diferencia. Sugiere un problema de calibración u obstrucción en uno de los dos
+   pluviómetros, que sólo una comparación en el sitio puede resolver.
+3. **El piranómetro registra en hora UTC, y el archivo no lo declara.** La guía de la red de piranómetros lo indica.
+   Leído como hora local, el archivo marcaría radiación de noche en 39 882 minutos; leído como UTC, en ninguno.
+4. **La columna de calidad no trae diccionario en los archivos.** Además del 1 (dato bueno) hay 13 códigos. Su
+   significado se infirió de los datos y después se contrastó con las guías que SIATA publica por red: de 17
+   interpretaciones, 12 coincidieron, 2 las complementó la guía y 2 se corrigieron. El código 2, leído al principio
+   como dato en revisión, es un dato confiable recuperado fuera de tiempo real. En el nivel, las reglas automáticas
+   encuentran el 36 % de los minutos que SIATA marcó como dudosos, y SIATA marcó el 56 % de lo que ellas encuentran.
+   Las guías describen los códigos pero no las reglas que los asignan, así que no se puede saber cuántas de esas
+   diferencias son errores de las reglas y cuántas del marcado original.
 5. **No se puede medir si los datos llegan a tiempo.** Los archivos traen la hora de la medición pero no la de llegada
    al servidor, por lo que el indicador de oportunidad queda sin dato.
 
@@ -52,9 +57,10 @@ veces; con un ajuste adicional, el 82 %.
 
 1. Programar una visita de mantenimiento al sensor de nivel 803 y, mientras tanto, aplicar en tiempo real la regla de
    saltos sin lluvia, que por sí sola marca el 59 % de los minutos con código 151.
-2. Verificar la calibración del pluviómetro de la 367 contra la 35 y registrar la distancia entre ambas.
+2. Comparar en el sitio los pluviómetros de la 367 y la 35, que comparten ubicación, y verificar su calibración.
 3. Declarar la zona horaria en los metadatos de cada estación, empezando por el piranómetro.
-4. Publicar el diccionario de códigos de calidad.
+4. Enlazar la guía de códigos de calidad desde cada estación y aclarar el código 1504 del nivel, que la guía describe
+   igual que el 1502.
 5. Guardar la hora de llegada de cada dato, para medir la oportunidad.
 6. Usar los modelos de temperatura, nivel y radiación como apoyo operativo, y no invertir en pronóstico de lluvia por
    estación sin datos de radar.
@@ -93,6 +99,27 @@ data/raw/Estacion_pluviometrica_35_2025-12-01_2026-04-30.csv
 Lo que se deriva de ellos con valores observados (banderas por minuto, series horarias y pronósticos) se escribe
 en `data/processed/` en formato parquet, que tampoco se publica. Solo se versionan resúmenes, métricas y figuras.
 
+## Estaciones y fuentes externas
+
+Los archivos no traen coordenadas ni diccionario. Se consultó el repositorio de datos de SIATA
+(https://datos.siata.gov.co/), que el enunciado señala como fuente adicional: las tablas de estaciones y las guías
+«Generalidades» de cada red (versión del 25 de noviembre de 2024) en los conjuntos
+[Red pluviométrica](https://doi.org/10.83041/JSGPWD), [Red meteorológica](https://doi.org/10.83041/NXHIKW),
+[Red de nivel](https://doi.org/10.83041/5ZOUUO) y [Red de piranómetros](https://doi.org/10.83041/BD6U2H).
+
+| Estación | Nombre en el repositorio | Municipio | Distancia a la 35 |
+|---|---|---|---|
+| 35 pluviométrica | I.E. Joaquín Vallejo Arbeláez | Medellín | 0 km |
+| 367 meteorológica | Joaquín Vallejo - Meteorológica | Medellín | 0 km (misma coordenada) |
+| 803 nivel | Q. La Aguadita - Colinas de Enciso | Medellín | 0,24 km (misma subcuenca, Q. Santa Elena) |
+| 6004 piranómetro | Piranómetro Parque de las Aguas | Barbosa | 21,6 km |
+
+Las coordenadas y las distancias salen de `outputs/tablas/tarea_a/ubicacion_estaciones.csv` y
+`distancias_entre_estaciones.csv`. De las guías se tomaron las unidades (mm, cm y W/m²), la hora UTC del
+piranómetro, los valores de relleno (-999 y -9999) y el significado publicado de cada código de calidad, que se
+compara con lo inferido en `outputs/tablas/tarea_c/diccionario_codigos_inferido.csv`. Las guías no indican la marca
+de los sensores.
+
 ## Instalación
 
 Probado con Python 3.13.
@@ -129,14 +156,17 @@ python -m pytest
 
 ## Supuestos que cambian resultados
 
-Estos supuestos salen de los datos y no de una confirmación de SIATA. Cada uno está comentado en el código junto a la
+Estos supuestos salen de los datos y de las guías públicas de SIATA, no de una confirmación del equipo. Cada uno está comentado en el código junto a la
 línea que lo usa.
 
-- **Hora del piranómetro:** el archivo se interpreta en UTC y se pasa a hora local (UTC−5). En hora local habría
-  radiación de noche en 39 767 minutos; en UTC no queda ninguno (`outputs/tablas/tarea_c/supuesto_hora_piranometro.csv`).
-- **Banderas:** 0 bueno, 1 sospechoso, 2 malo y 9 faltante. Los promedios horarios de la Tarea B usan los minutos
+- **Hora del piranómetro:** el archivo se interpreta en UTC, como indica la guía de su red, y se pasa a hora local
+  (UTC−5). En hora local habría radiación de noche en 39 882 minutos; en UTC no queda ninguno
+  (`outputs/tablas/tarea_c/supuesto_hora_piranometro.csv`).
+- **Banderas:** esquema propio en la columna `bandera_qc`: 0 bueno, 1 sospechoso, 2 malo y 9 faltante. No equivale a la
+  columna `calidad` de SIATA, donde 1 es dato bueno. Los promedios horarios de la Tarea B usan los minutos
   con bandera 0 o 1 y piden al menos 45 minutos válidos.
-- **Columna `calidad`:** el significado de cada código se infirió de los datos
-  (`outputs/tablas/tarea_c/diccionario_codigos_inferido.csv`), con la confianza de cada inferencia.
+- **Columna `calidad`:** el significado de cada código se infirió de los datos y se contrastó con las guías
+  publicadas (`outputs/tablas/tarea_c/diccionario_codigos_inferido.csv`). Un dato es dudoso si su código no es 1 ni 2:
+  el 2 es un dato confiable recuperado fuera de tiempo real.
 - **Oportunidad:** los CSV no traen la hora de llegada de cada dato, así que ese indicador no se calcula y el
   tablero lo dice.

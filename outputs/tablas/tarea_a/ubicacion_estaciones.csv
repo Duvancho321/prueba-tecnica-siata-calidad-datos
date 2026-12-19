@@ -1,0 +1,5 @@
+estacion,codigo,nombre,lat,lon,municipio,instalada
+meteorologica,367,Joaquin Vallejo - Meteorologica,6.255245,-75.542478,Medellin,2019-03-18
+nivel,803,Q. La Aguadita - Colinas De Enciso,6.25375,-75.544067,Medellin,2025-04-14
+piranometro,6004,Piranometro Parque de las Aguas,6.406612,-75.419344,Barbosa,2017-05-05
+pluviometrica,35,I.E Joaquin Vallejo Arbelaez,6.255245,-75.542478,Medellin,2010-01-28

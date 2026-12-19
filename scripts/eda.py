@@ -9,9 +9,11 @@ __version__: "0.0.1"
 __status__: "Developer"
 __changues__:
     - [2026-12-16][Claude]: Primera versión del EDA (Tarea A).
+    - [2026-12-19][Claude]: Ubicación, distancias y calidad dudosa.
 """
 from sys import path
 from pathlib import Path
+from numpy import radians, sin, cos, arcsin, sqrt
 from pandas import Series, DataFrame, concat
 from matplotlib.pyplot import figure, rcParams
 
@@ -76,9 +78,22 @@ for n, df in crudo.items():
                   'n_huecos': len(hu),
                   'hueco_max_min': hu['minutos'].max() if len(hu) else 0,
                   'calidad_distinta_de_1_pct': 100 * (df['calidad'] != 1).mean(),
+                  'calidad_dudosa_pct': 100 * (~df['calidad'].isin([1, 2])).mean(),
                   'codigos_calidad': ' '.join(map(str, sorted(df['calidad'].unique())))}
 
 DataFrame(resumen).T.to_csv(tablas / 'resumen_indice_completitud.csv')
+
+# ubicación pública de cada estación (repositorio de datos de SIATA) y distancia entre pares: gran círculo
+# con radio medio de la Tierra de 6371 km
+ubic = DataFrame({n: {'codigo': e['codigo'], **e['ubicacion']} for n, e in estaciones.items()}).T
+ubic.to_csv(tablas / 'ubicacion_estaciones.csv', index_label='estacion')
+(DataFrame([{'estacion_a': a, 'estacion_b': b, 'distancia_km': 2 * 6371 * arcsin(sqrt(
+        sin(radians(ubic.loc[b, 'lat'] - ubic.loc[a, 'lat']) / 2) ** 2
+        + cos(radians(ubic.loc[a, 'lat'])) * cos(radians(ubic.loc[b, 'lat']))
+        * sin(radians(ubic.loc[b, 'lon'] - ubic.loc[a, 'lon']) / 2) ** 2))}
+        for i, a in enumerate(ubic.index) for b in ubic.index[i + 1:]])
+    .round(3)
+    .to_csv(tablas / 'distancias_entre_estaciones.csv', index=False))
 (concat([perfil(crudo[n], est['variables']).assign(estacion=n, codigo=est['codigo'], unidad_supuesta=est['unidades'])
          for n, est in estaciones.items()])
     .rename_axis('variable')

@@ -21,9 +21,9 @@ bandera_qc,minutos,estacion,variable,pct
 1,30654,nivel,nivel,14.098
 2,5081,nivel,nivel,2.337
 9,122,nivel,nivel,0.056
-0,214819,piranometro,radiacion,98.795
+0,214817,piranometro,radiacion,98.794
 9,2617,piranometro,radiacion,1.204
-1,4,piranometro,radiacion,0.002
+1,6,piranometro,radiacion,0.003
 0,217409,pluviometrica,p1,99.986
 1,24,pluviometrica,p1,0.011
 9,7,pluviometrica,p1,0.003
