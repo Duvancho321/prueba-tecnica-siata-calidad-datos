@@ -1,13 +1,19 @@
 variable,modelo,n,mae,rmse,mase,cobertura,ancho
 nivel [cm],persistencia,578,1.284,1.708,1.029,,
-nivel [cm],ingenuo_estacional,638,0.801,1.086,0.642,,
+nivel [cm],naive_estacional,638,0.801,1.086,0.642,,
 nivel [cm],ets,670,1.157,1.594,0.927,0.963,9.16
+nivel [cm],sarima,670,0.816,1.12,0.654,0.922,4.375
 nivel [cm],boosting,670,0.751,1.002,0.602,0.772,2.231
+nivel [cm],rf,670,0.791,1.062,0.634,0.69,1.995
 radiacion [W/m²],persistencia,671,234.707,414.944,2.929,,
-radiacion [W/m²],ingenuo_estacional,659,78.807,158.614,0.984,,
+radiacion [W/m²],naive_estacional,659,78.807,158.614,0.984,,
 radiacion [W/m²],ets,684,65.793,122.658,0.821,0.98,497.127
+radiacion [W/m²],sarima,684,63.975,121.475,0.798,0.849,247.624
 radiacion [W/m²],boosting,684,76.973,149.258,0.961,0.791,288.649
+radiacion [W/m²],rf,684,77.205,153.078,0.964,0.651,110.411
 t [°C],persistencia,720,2.492,3.481,1.961,,
-t [°C],ingenuo_estacional,720,1.098,1.517,0.864,,
+t [°C],naive_estacional,720,1.098,1.517,0.864,,
 t [°C],ets,720,0.965,1.353,0.76,0.981,6.71
+t [°C],sarima,720,0.926,1.329,0.729,0.868,3.616
 t [°C],boosting,720,0.896,1.231,0.705,0.707,2.787
+t [°C],rf,720,1.045,1.484,0.823,0.525,1.989

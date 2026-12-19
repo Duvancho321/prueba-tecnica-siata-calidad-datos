@@ -5,8 +5,10 @@ pronóstico usa solo datos anteriores a su origen.
 """
 from numpy import sin, cos, pi, sqrt, nan
 from pandas import Series, DataFrame, concat
-from statsmodels.tsa.exponential_smoothing.ets import ETSModel
+from sklearn.ensemble import RandomForestRegressor
+from statsmodels.tsa.statespace.sarimax import SARIMAX
 from sklearn.ensemble import HistGradientBoostingRegressor
+from statsmodels.tsa.exponential_smoothing.ets import ETSModel
 
 
 def horaria(valor, bandera, agregacion='mean', min_validos=45, freq='1h', validas=(0, 1)):
@@ -38,6 +40,19 @@ def ets(y, pasos, nivel=0.8):
                       'sup': pred['pi_upper'].to_numpy()})
 
 
+def sarima(y, pasos, nivel=0.8, ajuste=None):
+    """SARIMA(1,0,0)(0,1,1) con periodo 24, sencillo; media e intervalo central.
+
+    Con `ajuste` reutiliza los parámetros ya estimados y solo filtra la serie nueva (statsmodels apply), lo que
+    permite pronosticar en cada origen sin reestimar. Devuelve el ajuste usado y el pronóstico.
+    """
+    modelo = SARIMAX(y, order=(1, 0, 0), seasonal_order=(0, 1, 1, 24)).fit(disp=False) if ajuste is None else ajuste.apply(y)
+    pred   = modelo.get_forecast(pasos)
+    ic     = pred.conf_int(alpha=1 - nivel)
+    return modelo, DataFrame({'media': pred.predicted_mean.to_numpy(), 'inf': ic.iloc[:, 0].to_numpy(),
+                              'sup': ic.iloc[:, 1].to_numpy()})
+
+
 def directa(y, exogenas=None, horizontes=range(1, 25)):
     """Tabla para un modelo directo con el horizonte como variable.
 
@@ -62,8 +77,18 @@ def boosting_cuantil(x, y, cuantiles=(0.1, 0.5, 0.9), semilla=0):
                                              random_state=semilla).fit(x, y) for q in cuantiles}
 
 
+def bosque_aleatorio(x, y, semilla=0):
+    """Bosque aleatorio para la misma tabla directa del boosting.
+
+    El intervalo se toma de los percentiles de las predicciones de cada árbol: refleja solo la variabilidad
+    del modelo y no el ruido de la observación, así que se espera que quede angosto.
+    """
+    return RandomForestRegressor(n_estimators=200, min_samples_leaf=5, max_samples=0.5, n_jobs=-1,
+                                 random_state=semilla).fit(x, y)
+
+
 def escala_mase(y, m=24):
-    """Error absoluto medio del ingenuo estacional dentro del entrenamiento (Hyndman y Koehler, 2006)."""
+    """Error absoluto medio del naive estacional dentro del entrenamiento (Hyndman y Koehler, 2006)."""
     return (y - y.shift(m)).abs().mean()
 
 

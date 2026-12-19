@@ -14,10 +14,11 @@ __changues__:
     - [2026-12-19][Claude]: Figuras legibles y columna bandera_qc.
     - [2026-12-19][Claude]: Bosque de cuantiles pasa a boosting.
     - [2026-12-19][Claude]: Nivel sin sospechosos e intervalo final.
+    - [2026-12-19][Claude]: SARIMA, bosque aleatorio y naive.
 """
 from sys import path
 from pathlib import Path
-from numpy import sin, cos, pi, arange
+from numpy import sin, cos, pi, arange, array, percentile
 from matplotlib.dates import DayLocator, MonthLocator, num2date
 from matplotlib.ticker import FuncFormatter
 from matplotlib.pyplot import figure, rcParams
@@ -28,7 +29,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import HistGradientBoostingClassifier
 
 path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-from siata_qc.models import horaria, rellenar, ets, directa, boosting_cuantil, escala_mase, errores, conformal
+from siata_qc.models import (horaria, rellenar, ets, sarima, directa, boosting_cuantil, bosque_aleatorio, escala_mase,
+                             errores, conformal)
 
 #%% CONFIGURACIÓN
 raiz      = Path(__file__).resolve().parents[1]
@@ -47,8 +49,13 @@ rcParams.update({'font.size': 10, 'axes.titlesize': 10, 'axes.titleweight': 'bol
 nom       = {'t [°C]': 'T [°C]', 'nivel [cm]': 'Nivel [cm]', 'radiacion [W/m²]': 'Radiación [W/m²]',
              'lluvia 35 [mm/h]': 'Lluvia 35 [mm/h]'}
 col       = {'t [°C]': '#CC79A7', 'nivel [cm]': '#0072B2', 'radiacion [W/m²]': '#E69F00', 'lluvia 35 [mm/h]': '#009E73'}
-nom_mod   = {'persistencia': 'Persistencia', 'ingenuo_estacional': 'Ingenuo estacional (valor de 24 h antes)',
-             'ets': 'ETS', 'boosting': 'Boosting por cuantiles', 'boosting_cqr': 'Boosting con ajuste conformal'}
+nom_mod   = {'persistencia': 'Persistencia', 'naive_estacional': 'Naive estacional (valor de 24 h antes)',
+             'ets': 'ETS', 'sarima': 'SARIMA', 'boosting': 'Boosting por cuantiles', 'rf': 'Bosque aleatorio',
+             'boosting_cqr': 'Boosting con ajuste conformal'}
+col_mod   = {'persistencia': '#999999', 'naive_estacional': '#000000', 'ets': '#56B4E9', 'sarima': '#009E73',
+             'boosting': '#D55E00', 'rf': '#CC79A7', 'boosting_cqr': '#E69F00'}
+mk_mod    = {'persistencia': '', 'naive_estacional': '', 'ets': 'o', 'sarima': '^', 'boosting': 's', 'rf': 'D',
+             'boosting_cqr': 'v'}
 meses     = ('ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic')
 fmt_mes   = FuncFormatter(lambda x, _: f'{meses[num2date(x).month - 1]}\n{num2date(x).year}')
 fmt_dia   = FuncFormatter(lambda x, _: f'{num2date(x).day}\n{meses[num2date(x).month - 1]}')
@@ -121,8 +128,10 @@ fig.savefig(figs / 'acf_horaria.png', dpi=dpi, bbox_inches='tight')
 
 #%% PRONÓSTICO DE VARIABLES CONTINUAS CON ORIGEN MÓVIL (B3, B4, B5)
 # cada origen es la medianoche de un día de abril; horizonte 1-24 h. ETS se reajusta en cada origen
-# con las 4 semanas previas; el boosting por cuantiles se reajusta cada 7 orígenes con todo lo anterior
-# (solo filas cuyo objetivo ya se conocía en el origen). Ningún modelo ve datos posteriores al origen.
+# con las 4 semanas previas. SARIMA usa las mismas 4 semanas y reestima sus parámetros cada 7 orígenes; entre
+# reajustes solo filtra la serie nueva. El boosting por cuantiles y el bosque aleatorio se reajustan cada 7
+# orígenes con todo lo anterior (solo filas cuyo objetivo ya se conocía en el origen). Ningún modelo ve datos
+# posteriores al origen.
 exo = {
     't [°C]': DataFrame({'h': h_met, 'pr': pr_met, 'dpr3': pr_met.diff(3)}),
     'nivel [cm]': DataFrame({'ll1': lluvia_35, 'll3': lluvia_35.rolling(3).sum(), 'll367_3': lluvia_367.rolling(3).sum()}),
@@ -138,19 +147,25 @@ for k, s in y.items():
         if i % reajuste == 0:
             ent = tab.loc[(tab['fecha_objetivo'] < o) & tab['objetivo'].notna()]
             mod = boosting_cuantil(ent[xs], ent['objetivo'])
-        fila = tab.loc[[o - Timedelta(hours=1)]].sort_values('h')
-        e    = ets(hist.iloc[-28 * 24:], pasos, nivel_pi)
+            rf  = bosque_aleatorio(ent[xs], ent['objetivo'])
+            sar = None
+        fila    = tab.loc[[o - Timedelta(hours=1)]].sort_values('h')
+        e       = ets(hist.iloc[-28 * 24:], pasos, nivel_pi)
+        sar, sa = sarima(hist.iloc[-28 * 24:], pasos, nivel_pi, sar)
+        arb     = array([t.predict(fila[xs].to_numpy()) for t in rf.estimators_])
         pron.append(DataFrame({
             'variable': k, 'origen': o, 'h': range(1, pasos + 1), 'fecha': real.index, 'real': real.to_numpy(),
             'persistencia': hist.iloc[-1],
-            'ingenuo_estacional': hist.iloc[-24:].to_numpy(),
+            'naive_estacional': hist.iloc[-24:].to_numpy(),
             'ets': e['media'], 'ets_inf': e['inf'], 'ets_sup': e['sup'],
+            'sarima': sa['media'], 'sarima_inf': sa['inf'], 'sarima_sup': sa['sup'],
+            'rf': arb.mean(axis=0), 'rf_inf': percentile(arb, 10, axis=0), 'rf_sup': percentile(arb, 90, axis=0),
             'boosting': mod[0.5].predict(fila[xs]), 'boosting_inf': mod[0.1].predict(fila[xs]),
             'boosting_sup': mod[0.9].predict(fila[xs])}))
 pron = concat(pron, ignore_index=True)
 # la radiación no puede ser negativa: se recorta el pronóstico, no el dato
-pron.loc[pron['variable'] == 'radiacion [W/m²]', ['ets', 'ets_inf', 'ets_sup', 'boosting', 'boosting_inf', 'boosting_sup']] = (
-    pron.loc[pron['variable'] == 'radiacion [W/m²]', ['ets', 'ets_inf', 'ets_sup', 'boosting', 'boosting_inf', 'boosting_sup']].clip(lower=0))
+cols = [f'{m}{c}' for m in ('ets', 'sarima', 'boosting', 'rf') for c in ('', '_inf', '_sup')]
+pron.loc[pron['variable'] == 'radiacion [W/m²]', cols] = pron.loc[pron['variable'] == 'radiacion [W/m²]', cols].clip(lower=0)
 # CQR por serie y horizonte con orígenes previos. Los 7 primeros
 # orígenes no tienen con qué calibrar, por eso la cobertura se compara en los orígenes 8 a 30.
 cqr  = [conformal(g['real'], g['boosting_inf'], g['boosting_sup'], g['origen'], nivel_pi)
@@ -165,8 +180,8 @@ pron.loc[pron['variable'] == 'radiacion [W/m²]', 'intervalo_inf'] = pron.loc[pr
 pron.to_parquet(procesado / 'pronosticos_tarea_b.parquet', index=False)
 
 escala = {k: escala_mase(s.loc[:inicio_ev - Timedelta(hours=1)]) for k, s in y.items()}
-modelos = {'persistencia': (None, None), 'ingenuo_estacional': (None, None), 'ets': ('ets_inf', 'ets_sup'),
-           'boosting': ('boosting_inf', 'boosting_sup')}
+modelos = {'persistencia': (None, None), 'naive_estacional': (None, None), 'ets': ('ets_inf', 'ets_sup'),
+           'sarima': ('sarima_inf', 'sarima_sup'), 'boosting': ('boosting_inf', 'boosting_sup'), 'rf': ('rf_inf', 'rf_sup')}
 met = DataFrame([{'variable': k, 'modelo': m, **errores(g['real'], g[m], escala[k],
                                                          None if lo is None else g[lo], None if hi is None else g[hi])}
                  for k, g in pron.groupby('variable') for m, (lo, hi) in modelos.items()])
@@ -211,23 +226,23 @@ fig = figure(figsize=(16, 4))
 gs  = fig.add_gridspec(1, 3, wspace=0.2)
 for j, k in enumerate(y):
     ax = fig.add_subplot(gs[j])
-    [ax.plot(d['h'], d['mase'], color=c, ls=ls, marker=mk, ms=3, label=nom_mod[m])
-     for (m, d), c, ls, mk in zip(mh[mh['variable'] == k].groupby('modelo', sort=False),
-                                  ('#999999', '#000000', '#56B4E9', '#D55E00'), (':', '--', '-', '-'), ('', '', 'o', 's'))]
+    [ax.plot(d['h'], d['mase'], color=col_mod[m], ls={'persistencia': ':', 'naive_estacional': '--'}.get(m, '-'),
+             marker=mk_mod[m], ms=3, label=nom_mod[m])
+     for m, d in mh[mh['variable'] == k].groupby('modelo', sort=False)]
     ax.set(xlabel='Horizonte [h]', title=nom[k], xticks=range(0, 25, 6))
     ax.spines[['top', 'right']].set_visible(False)
     ax.set_ylabel('MASE [-]') if j == 0 else None
-fig.legend(*fig.axes[0].get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.5, 0.95), ncol=4)
+fig.legend(*fig.axes[0].get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.5, 0.95), ncol=6, fontsize=9)
 fig.savefig(figs / 'mase_por_horizonte.png', dpi=dpi, bbox_inches='tight')
 
 #%% FIGURA: CALIBRACIÓN (COBERTURA POR HORIZONTE Y DIAGRAMA DE FIABILIDAD DE LLUVIA)
 cal = pron[pron['origen'] >= origenes[reajuste]]
 cob = DataFrame([{'variable': k, 'modelo': m, 'h': h,
                   'cobertura': ((g['real'] >= g[f'{m}_inf']) & (g['real'] <= g[f'{m}_sup']))[g['real'].notna()].mean()}
-                 for (k, h), g in cal.groupby(['variable', 'h']) for m in ('ets', 'boosting', 'boosting_cqr')])
+                 for (k, h), g in cal.groupby(['variable', 'h']) for m in ('ets', 'sarima', 'boosting', 'boosting_cqr', 'rf')])
 (DataFrame([{'variable': k, 'modelo': m, **errores(g['real'], g['boosting'] if m == 'boosting_cqr' else g[m], escala[k],
                                                     g[f'{m}_inf'], g[f'{m}_sup'])}
-            for k, g in cal.groupby('variable') for m in ('ets', 'boosting', 'boosting_cqr')])
+            for k, g in cal.groupby('variable') for m in ('ets', 'sarima', 'boosting', 'boosting_cqr', 'rf')])
     .round(3)
     .to_csv(tablas / 'cobertura_conformal.csv', index=False))
 cob.round(3).to_csv(tablas / 'cobertura_por_horizonte.csv', index=False)
@@ -236,8 +251,8 @@ gs  = fig.add_gridspec(1, 4, wspace=0.25)
 axs = [fig.add_subplot(gs[0])]
 axs += [fig.add_subplot(gs[j], sharey=axs[0]) for j in (1, 2)]
 for ax, k in zip(axs, y):
-    [ax.plot(d['h'], d['cobertura'], color=c, marker=mk, ms=3, label=nom_mod[m])
-     for (m, d), c, mk in zip(cob[cob['variable'] == k].groupby('modelo'), ('#D55E00', '#CC79A7', '#56B4E9'), ('s', '^', 'o'))]
+    [ax.plot(d['h'], d['cobertura'], color=col_mod[m], marker=mk_mod[m], ms=3, label=nom_mod[m])
+     for m, d in cob[cob['variable'] == k].groupby('modelo', sort=False)]
     ax.axhline(nivel_pi, color='#999999', ls='--', lw=0.8)
     ax.set(xlabel='Horizonte [h]', title=nom[k], ylim=(0, 1), xticks=range(0, 25, 6))
     ax.spines[['top', 'right']].set_visible(False)
@@ -252,7 +267,7 @@ ax.plot([0, 1], [0, 1], color='#999999', ls='--', lw=0.8)
 ax.set(xlabel='Probabilidad pronosticada [-]', ylabel='Frecuencia observada [-]', title='Lluvia 35, h = 1-6 h',
        xlim=(0, 1), ylim=(0, 1))
 ax.spines[['top', 'right']].set_visible(False)
-fig.legend(*axs[0].get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.36, 0.95), ncol=3)
+fig.legend(*axs[0].get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.38, 0.95), ncol=5, fontsize=9)
 ax.legend(loc='upper left')
 fig.savefig(figs / 'calibracion.png', dpi=dpi, bbox_inches='tight')
 

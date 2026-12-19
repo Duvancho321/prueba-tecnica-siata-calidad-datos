@@ -36,7 +36,7 @@ de datos sino la confiabilidad de algunas mediciones.
 Se probaron pronósticos de 1 a 24 horas, entrenando sólo con datos anteriores al momento del pronóstico, y se
 compararon con la regla más simple: suponer que cada hora será igual a la misma hora del día anterior.
 
-- **Temperatura, nivel y radiación:** el mejor modelo comete entre un 6 % y un 18 % menos error que esa regla. La mejora
+- **Temperatura, nivel y radiación:** el mejor modelo comete entre un 6 % y un 19 % menos error que esa regla. La mejora
   es moderada, y en el nivel pequeña, porque el ciclo diurno ya explica casi toda la variación.
 - **Lluvia:** el mejor modelo mejora apenas un 2,5 % a la probabilidad histórica de lluvia por hora; haría falta radar.
 
@@ -145,6 +145,33 @@ Las pruebas automáticas:
 ```bash
 python -m pytest
 ```
+
+## Tarea B: modelos y recomendación
+
+Se compararon seis pronósticos de 1 a 24 h, con origen móvil en los 30 días de abril: dos referencias (persistencia y
+naive estacional, el valor de 24 h antes), dos estadísticos (ETS y SARIMA(1,0,0)(0,1,1) con periodo 24) y dos de
+aprendizaje automático con rezagos y variables de otras estaciones (boosting por cuantiles y bosque aleatorio). El MASE
+es menor que 1 cuando el modelo supera al naive estacional del entrenamiento
+(`outputs/tablas/tarea_b/metricas_continuas.csv`):
+
+| Variable | Naive estacional | ETS | SARIMA | Boosting | Bosque aleatorio |
+|---|---|---|---|---|---|
+| Temperatura | 0,864 | 0,760 | 0,729 | **0,705** | 0,823 |
+| Nivel | 0,642 | 0,927 | 0,654 | **0,602** | 0,634 |
+| Radiación | 0,984 | 0,821 | **0,798** | 0,961 | 0,964 |
+
+**Recomendación para operación:** boosting por cuantiles con ajuste conformal en temperatura y nivel, y SARIMA en
+radiación. En el nivel la ventaja sobre el naive estacional es pequeña (6 %). Los intervalos del 80 % de ETS quedan
+demasiado anchos (cobertura de 0,95 a 0,99) y los del bosque aleatorio demasiado angostos (0,55 a 0,67), porque estos
+últimos solo miden la variabilidad entre árboles (`cobertura_conformal.csv`). SARIMA se reestima cada 7 orígenes y ETS
+en cada uno; los dos usan las 4 semanas previas.
+
+**Cuándo fallaría:**
+- En otros meses: el periodo cubre solo diciembre a abril, y la relación lluvia-nivel y el ciclo diurno pueden cambiar.
+- Si una falla del sensor entra al entrenamiento: el nivel depende de que las banderas excluyan episodios como el
+  ascenso de 22 cm sin lluvia del 14 al 16 de marzo.
+- En crecientes: la muestra no tiene eventos grandes de nivel, así que el modelo no aprendió a anticiparlos.
+- Si falla la estación 35: el boosting del nivel usa su lluvia como principal variable externa.
 
 ## Supuestos que cambian resultados
 
