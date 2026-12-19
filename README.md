@@ -10,7 +10,7 @@ Se analizaron cinco meses de datos por minuto de cuatro estaciones: la meteorol�
 6004 y la pluviométrica 35. Todas las variables superan el 98 % de los minutos esperados: el problema no es la cantidad
 de datos sino la confiabilidad de algunas mediciones.
 
-<img src="outputs/figuras/tarea_f/vista_salud.png" alt="Salud de la red" width="560">
+<img src="outputs/figuras/tarea_f/vista_salud.png" alt="Salud de la red" width="480">
 
 ### Hallazgos, de mayor a menor importancia
 
@@ -29,7 +29,7 @@ de datos sino la confiabilidad de algunas mediciones.
    por qué las reglas de la Tarea C encuentran solo el 36 % de los minutos marcados por SIATA en el nivel.
 5. **No se puede medir si los datos llegan a tiempo.** Los archivos no traen la hora de llegada al servidor.
 
-<img src="outputs/figuras/tarea_f/vista_series_nivel.png" alt="Nivel 803 con sus banderas" width="560">
+<img src="outputs/figuras/tarea_f/vista_series_nivel.png" alt="Nivel 803 con sus banderas" width="480">
 
 ### Qué tan bien se pueden pronosticar
 
@@ -43,7 +43,7 @@ compararon con la regla más simple: suponer que cada hora será igual a la mism
 Cada pronóstico trae un intervalo del 80 %. En la temperatura contuvo el dato real el 73 % de las veces, y con un
 ajuste adicional, el 82 %.
 
-<img src="outputs/figuras/tarea_f/vista_series_pronostico.png" alt="Pronóstico de temperatura con su intervalo" width="560">
+<img src="outputs/figuras/tarea_f/vista_series_pronostico.png" alt="Pronóstico de temperatura con su intervalo" width="480">
 
 ### Recomendaciones
 
