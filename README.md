@@ -123,7 +123,7 @@ pip install -r requirements.txt
 
 ## Cómo correrlo
 
-Todo en orden, con un solo comando (unos minutos; la Tarea B es la más lenta):
+Todo en orden, con un solo comando (unos 12 minutos; la Tarea B, con 11 modelos, toma la mayor parte):
 
 ```bash
 python scripts/pipeline.py
