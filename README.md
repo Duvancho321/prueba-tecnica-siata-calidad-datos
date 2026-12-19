@@ -19,11 +19,12 @@ el problema no es la cantidad de datos sino la confiabilidad de algunas medicion
    saltos a 150-344 cm en días sin lluvia, que SIATA ya había marcado con el código 151, y del 14 al 16 de marzo el
    nivel subió unos 22 cm sin que lloviera en ninguna de las dos estaciones pluviométricas. Un dato así puede disparar
    una alerta falsa o tapar una real.
-2. **Los dos pluviómetros no coinciden en cantidad, aunque comparten sitio.** La 367 y la 35 coinciden en qué días
+2. **La lluvia de la 367 y la de la 35 no coinciden en cantidad, aunque comparten sitio.** Coinciden en qué días
    llueve (correlación de rangos de 0,96 a escala diaria), pero la 367 acumula el 29 % de lo que acumula la 35. El
    repositorio de datos de SIATA publica la misma coordenada para las dos (I.E. Joaquín Vallejo Arbeláez), por lo que
-   la distancia no explica la diferencia. Sugiere un problema de calibración u obstrucción en uno de los dos
-   pluviómetros, que sólo una comparación en el sitio puede resolver.
+   la distancia no explica la diferencia. La 35 es un pluviómetro de la red pluviométrica, de cazoletas basculantes, y
+   la 367 es una estación meteorológica multiparamétrica cuya guía no indica cómo mide la lluvia. Con estos datos no se
+   puede distinguir un problema de calibración de una diferencia entre los dos métodos de medición.
 3. **El piranómetro registra en hora UTC, y el archivo no lo declara.** La guía de la red de piranómetros lo indica.
    Leído como hora local, el archivo marcaría radiación de noche en 39 882 minutos; leído como UTC, en ninguno.
 4. **La columna de calidad no trae diccionario en los archivos.** Además del 1 (dato bueno) hay 13 códigos. Su
@@ -57,7 +58,8 @@ veces; con un ajuste adicional, el 82 %.
 
 1. Programar una visita de mantenimiento al sensor de nivel 803 y, mientras tanto, aplicar en tiempo real la regla de
    saltos sin lluvia, que por sí sola marca el 59 % de los minutos con código 151.
-2. Comparar en el sitio los pluviómetros de la 367 y la 35, que comparten ubicación, y verificar su calibración.
+2. Comparar en el sitio la lluvia de la 367 con el pluviómetro de la 35, que comparten ubicación, y documentar el
+   principio de medición de la lluvia en la estación meteorológica.
 3. Declarar la zona horaria en los metadatos de cada estación, empezando por el piranómetro.
 4. Enlazar la guía de códigos de calidad desde cada estación y aclarar el código 1504 del nivel, que la guía describe
    igual que el 1502.
@@ -109,8 +111,8 @@ Los archivos no traen coordenadas ni diccionario. Se consultó el repositorio de
 
 | Estación | Nombre en el repositorio | Municipio | Distancia a la 35 |
 |---|---|---|---|
-| 35 pluviométrica | I.E. Joaquín Vallejo Arbeláez | Medellín | 0 km |
-| 367 meteorológica | Joaquín Vallejo - Meteorológica | Medellín | 0 km (misma coordenada) |
+| 35 pluviométrica | I.E. Joaquín Vallejo Arbeláez (red pluviométrica) | Medellín | 0 km |
+| 367 meteorológica | Joaquín Vallejo - Meteorológica (red meteorológica) | Medellín | 0 km (misma coordenada) |
 | 803 nivel | Q. La Aguadita - Colinas de Enciso | Medellín | 0,24 km (misma subcuenca, Q. Santa Elena) |
 | 6004 piranómetro | Piranómetro Parque de las Aguas | Barbosa | 21,6 km |
 
@@ -118,7 +120,9 @@ Las coordenadas y las distancias salen de `outputs/tablas/tarea_a/ubicacion_esta
 `distancias_entre_estaciones.csv`. De las guías se tomaron las unidades (mm, cm y W/m²), la hora UTC del
 piranómetro, los valores de relleno (-999 y -9999) y el significado publicado de cada código de calidad, que se
 compara con lo inferido en `outputs/tablas/tarea_c/diccionario_codigos_inferido.csv`. Las guías no indican la marca
-de los sensores.
+de los sensores. La estación 35 también aparece como pluviómetro, con su acumulado en mm, en los informes de
+eventos de precipitación que SIATA publica en su sitio (por ejemplo el del
+[19 de enero de 2026](https://siata.gov.co/reporte_eventos/3617-Informe_Evento_Precipitacion_(2026-01-19).pdf)).
 
 ## Instalación
 
