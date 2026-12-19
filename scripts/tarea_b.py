@@ -15,8 +15,10 @@ __changues__:
 from sys import path
 from pathlib import Path
 from numpy import sin, cos, pi, arange
-from pandas import DataFrame, Timedelta, Timestamp, concat, cut, read_parquet, date_range
+from matplotlib.dates import DayLocator, MonthLocator, num2date
+from matplotlib.ticker import FuncFormatter
 from matplotlib.pyplot import figure, rcParams
+from pandas import DataFrame, Timedelta, Timestamp, concat, cut, read_parquet, date_range
 from statsmodels.tsa.seasonal import STL
 from statsmodels.tsa.stattools import adfuller, kpss, acf
 from sklearn.linear_model import LogisticRegression
@@ -36,7 +38,17 @@ origenes  = date_range(inicio_ev, '2026-04-30', freq='1D')
 reajuste  = 7
 pasos     = 24
 nivel_pi  = 0.8
-rcParams.update({'font.size': 10, 'axes.titlesize': 10, 'axes.titleweight': 'bold', 'axes.titlelocation': 'left'})
+rcParams.update({'font.size': 10, 'axes.titlesize': 10, 'axes.titleweight': 'bold', 'axes.titlelocation': 'left',
+                 'legend.frameon': False})
+# nombres y colores de visualización: las claves de las series no se imprimen crudas
+nom       = {'t [°C]': 'T [°C]', 'nivel [cm]': 'Nivel [cm]', 'radiacion [W/m²]': 'Radiación [W/m²]',
+             'lluvia 35 [mm/h]': 'Lluvia 35 [mm/h]'}
+col       = {'t [°C]': '#CC79A7', 'nivel [cm]': '#0072B2', 'radiacion [W/m²]': '#E69F00', 'lluvia 35 [mm/h]': '#009E73'}
+nom_mod   = {'persistencia': 'Persistencia', 'ingenuo_estacional': 'Ingenuo estacional (valor de 24 h antes)',
+             'ets': 'ETS', 'bosque': 'Boosting por cuantiles', 'bosque_cqr': 'Boosting con ajuste conformal'}
+meses     = ('ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic')
+fmt_mes   = FuncFormatter(lambda x, _: f'{meses[num2date(x).month - 1]}\n{num2date(x).year}')
+fmt_dia   = FuncFormatter(lambda x, _: f'{num2date(x).day}\n{meses[num2date(x).month - 1]}')
 [d.mkdir(parents=True, exist_ok=True) for d in (tablas, figs)]
 
 #%% PREPROCESAMIENTO (B1)
@@ -82,25 +94,25 @@ gs  = fig.add_gridspec(4, 3, hspace=0.15, wspace=0.3)
 for j, (k, r) in enumerate(stl.items()):
     axs = [fig.add_subplot(gs[0, j])]
     axs += [fig.add_subplot(gs[i, j], sharex=axs[0]) for i in range(1, 4)]
-    [a.plot(c.index, c, lw=0.5, color='#0072B2') for a, c in zip(axs, (y[k], r.trend, r.seasonal, r.resid))]
-    axs[0].set_title(k)
+    [a.plot(c.index, c, lw=0.5, color=col[k]) for a, c in zip(axs, (y[k], r.trend, r.seasonal, r.resid))]
+    axs[0].set_title(nom[k])
     [a.spines[['top', 'right']].set_visible(False) for a in axs]
     [a.tick_params(labelbottom=False) for a in axs[:3]]
-    axs[3].tick_params(axis='x', labelrotation=45)
+    axs[3].xaxis.set_major_locator(MonthLocator())
+    axs[3].xaxis.set_major_formatter(fmt_mes)
     if j == 0:
-        [a.set_ylabel(n) for a, n in zip(axs, ('Observada', 'Tendencia', 'Estacional', 'Residuo'))]
+        [a.set_ylabel(n) for a, n in zip(axs, ('Observada', 'Tendencia', 'Ciclo diurno', 'Residuo'))]
 fig.savefig(figs / 'stl_horario.png', dpi=dpi, bbox_inches='tight')
 
 fig = figure(figsize=(10, 4))
 gs  = fig.add_gridspec(1, 1)
 ax  = fig.add_subplot(gs[0])
-[ax.plot(arange(73), acf(rellenar(s), nlags=72), color=c, ls=ls, label=k)
- for (k, s), c, ls in zip({**y, 'lluvia 35 [mm/h]': lluvia_35}.items(), ('#0072B2', '#D55E00', '#E69F00', '#009E73'),
-                          ('-', '--', '-.', ':'))]
+[ax.plot(arange(73), acf(rellenar(s), nlags=72), color=col[k], ls=ls, label=nom[k])
+ for (k, s), ls in zip({**y, 'lluvia 35 [mm/h]': lluvia_35}.items(), ('-', '--', '-.', ':'))]
 ax.axhline(0, color='#999999', lw=0.8)
 ax.set(xlabel='Rezago [h]', ylabel='ACF [-]', xticks=range(0, 73, 12), title='Autocorrelación')
 ax.spines[['top', 'right']].set_visible(False)
-ax.legend(frameon=False)
+fig.legend(*ax.get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.5, 0.97), ncol=4)
 fig.savefig(figs / 'acf_horaria.png', dpi=dpi, bbox_inches='tight')
 
 #%% PRONÓSTICO DE VARIABLES CONTINUAS CON ORIGEN MÓVIL (B3, B4, B5)
@@ -185,18 +197,17 @@ prob.to_parquet(procesado / 'probabilidades_lluvia.parquet', index=False)
 #%% FIGURA: MASE POR HORIZONTE
 mh  = DataFrame([{'variable': k, 'modelo': m, 'h': h, 'mase': errores(g['real'], g[m], escala[k])['mase']}
                  for (k, h), g in pron.groupby(['variable', 'h']) for m in modelos])
-fig = figure(figsize=(12, 3.8))
-gs  = fig.add_gridspec(1, 3, wspace=0.25)
+fig = figure(figsize=(16, 4))
+gs  = fig.add_gridspec(1, 3, wspace=0.2)
 for j, k in enumerate(y):
     ax = fig.add_subplot(gs[j])
-    [ax.plot(d['h'], d['mase'], color=c, ls=ls, marker=mk, ms=3, label=m)
+    [ax.plot(d['h'], d['mase'], color=c, ls=ls, marker=mk, ms=3, label=nom_mod[m])
      for (m, d), c, ls, mk in zip(mh[mh['variable'] == k].groupby('modelo', sort=False),
-                                  ('#999999', '#000000', '#0072B2', '#D55E00'), (':', '--', '-', '-'), ('', '', 'o', 's'))]
-    ax.set(xlabel='Horizonte [h]', title=k, xticks=range(0, 25, 6))
+                                  ('#999999', '#000000', '#56B4E9', '#D55E00'), (':', '--', '-', '-'), ('', '', 'o', 's'))]
+    ax.set(xlabel='Horizonte [h]', title=nom[k], xticks=range(0, 25, 6))
     ax.spines[['top', 'right']].set_visible(False)
-    if j == 0:
-        ax.set_ylabel('MASE [-]')
-        ax.legend(frameon=False)
+    ax.set_ylabel('MASE [-]') if j == 0 else None
+fig.legend(*fig.axes[0].get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.5, 0.95), ncol=4)
 fig.savefig(figs / 'mase_por_horizonte.png', dpi=dpi, bbox_inches='tight')
 
 #%% FIGURA: CALIBRACIÓN (COBERTURA POR HORIZONTE Y DIAGRAMA DE FIABILIDAD DE LLUVIA)
@@ -210,46 +221,48 @@ cob = DataFrame([{'variable': k, 'modelo': m, 'h': h,
     .round(3)
     .to_csv(tablas / 'cobertura_conformal.csv', index=False))
 cob.round(3).to_csv(tablas / 'cobertura_por_horizonte.csv', index=False)
-fig = figure(figsize=(12, 3.8))
-gs  = fig.add_gridspec(1, 4, wspace=0.3)
+fig = figure(figsize=(18, 4))
+gs  = fig.add_gridspec(1, 4, wspace=0.25)
 axs = [fig.add_subplot(gs[0])]
 axs += [fig.add_subplot(gs[j], sharey=axs[0]) for j in (1, 2)]
 for ax, k in zip(axs, y):
-    [ax.plot(d['h'], d['cobertura'], color=c, marker=mk, ms=3, label=m)
-     for (m, d), c, mk in zip(cob[cob['variable'] == k].groupby('modelo'), ('#D55E00', '#CC79A7', '#0072B2'), ('s', '^', 'o'))]
+    [ax.plot(d['h'], d['cobertura'], color=c, marker=mk, ms=3, label=nom_mod[m])
+     for (m, d), c, mk in zip(cob[cob['variable'] == k].groupby('modelo'), ('#D55E00', '#CC79A7', '#56B4E9'), ('s', '^', 'o'))]
     ax.axhline(nivel_pi, color='#999999', ls='--', lw=0.8)
-    ax.set(xlabel='Horizonte [h]', title=k, ylim=(0, 1), xticks=range(0, 25, 6))
+    ax.set(xlabel='Horizonte [h]', title=nom[k], ylim=(0, 1), xticks=range(0, 25, 6))
     ax.spines[['top', 'right']].set_visible(False)
 axs[0].set_ylabel('Cobertura del intervalo 80 % [-]')
-axs[0].legend(frameon=False, loc='lower left')
 ax  = fig.add_subplot(gs[3])
 bins = [0, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 1.0]
 fiab = {m: prob.groupby(cut(prob[m], bins, include_lowest=True), observed=True)[[m, 'obs']].mean()
         for m in ('logistica', 'bosque')}
-[ax.plot(f[m], f['obs'], marker=mk, color=c, label=m) for (m, f), c, mk in zip(fiab.items(), ('#0072B2', '#D55E00'), ('o', 's'))]
+[ax.plot(f[m], f['obs'], marker=mk, color=c, label=n) for (m, f), c, mk, n in
+ zip(fiab.items(), ('#56B4E9', '#D55E00'), ('o', 's'), ('Logística', 'Boosting'))]
 ax.plot([0, 1], [0, 1], color='#999999', ls='--', lw=0.8)
 ax.set(xlabel='Probabilidad pronosticada [-]', ylabel='Frecuencia observada [-]', title='Lluvia 35, h = 1-6 h',
        xlim=(0, 1), ylim=(0, 1))
 ax.spines[['top', 'right']].set_visible(False)
-ax.legend(frameon=False, loc='upper left')
+fig.legend(*axs[0].get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.36, 0.95), ncol=3)
+ax.legend(loc='upper left')
 fig.savefig(figs / 'calibracion.png', dpi=dpi, bbox_inches='tight')
 
 #%% FIGURA: EJEMPLO DE PRONÓSTICO CON INTERVALO
-fig = figure(figsize=(12, 3.8))
-gs  = fig.add_gridspec(1, 3, wspace=0.25)
+fig = figure(figsize=(16, 4))
+gs  = fig.add_gridspec(1, 3, wspace=0.2)
 for j, k in enumerate(y):
     ax = fig.add_subplot(gs[j])
     d  = pron[(pron['variable'] == k) & (pron['origen'].isin(origenes[14:17]))]
-    ax.plot(y[k].loc[origenes[14] - Timedelta(hours=24):origenes[17]], color='#000000', lw=1, label='observado')
+    ax.plot(y[k].loc[origenes[14] - Timedelta(hours=24):origenes[17]], color='#000000', lw=1, label='Observado')
     for _, g in d.groupby('origen'):
         ax.plot(g['fecha'], g['bosque'], color='#D55E00', lw=1)
         ax.fill_between(g['fecha'], g['bosque_inf'], g['bosque_sup'], color='#D55E00', alpha=0.2, lw=0)
-        ax.plot(g['fecha'], g['ets'], color='#0072B2', lw=1, ls='--')
-    ax.set(title=k)
-    ax.tick_params(axis='x', labelrotation=45)
+        ax.plot(g['fecha'], g['ets'], color='#56B4E9', lw=1, ls='--')
+    ax.set(title=nom[k])
+    ax.xaxis.set_major_locator(DayLocator())
+    ax.xaxis.set_major_formatter(fmt_dia)
     ax.spines[['top', 'right']].set_visible(False)
 axs = fig.get_axes()
-axs[0].plot([], [], color='#D55E00', label='bosque (mediana y P10-P90)')
-axs[0].plot([], [], color='#0072B2', ls='--', label='ETS')
-axs[0].legend(frameon=False, loc='upper left', fontsize=8)
+axs[0].plot([], [], color='#D55E00', label='Boosting por cuantiles (mediana y banda P10-P90)')
+axs[0].plot([], [], color='#56B4E9', ls='--', label='ETS')
+fig.legend(*axs[0].get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.5, 0.95), ncol=3)
 fig.savefig(figs / 'ejemplo_pronostico.png', dpi=dpi, bbox_inches='tight')
