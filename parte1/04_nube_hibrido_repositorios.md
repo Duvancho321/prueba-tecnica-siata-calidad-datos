@@ -77,3 +77,20 @@ La sincronización va de on-premise a nube: cada partición nueva se sube con ve
 (h) El almacenamiento cuesta poco por gigabyte y el cómputo de reprocesos es esporádico. El costo que más puede crecer es la salida de datos, porque cada descarga pública se cobra. Tres decisiones para controlarlo: mover a almacenamiento frío los datos con más de un año; servir las descargas desde caché y publicar agregados y Parquet en lugar de miles de archivos pequeños; y fijar presupuestos con alertas de gasto, con cómputo bajo demanda para los reprocesos.
 
 (i) Toda la infraestructura de nube se declara como código (por ejemplo con Terraform) y vive en Git. Cada cambio pasa por revisión y por pruebas automáticas y se despliega primero en un entorno de prueba y después en producción.
+
+### 1.8
+
+*(repositorios). Describa el flujo de trabajo con Git que implementaría para un equipo de cinco personas que mantiene código de validación de datos. Incluya estrategia de ramas, convención de commits, revisión de código, pruebas automáticas (CI), gestión de versiones del algoritmo de calidad, manejo de datos grandes y de secretos, y qué debe contener un buen README.*
+
+**Respuesta**
+
+- **Ramas:** una rama principal protegida y ramas cortas por tarea que se integran por solicitud de cambio. Para cinco personas esto es más simple que mantener ramas de desarrollo y de entrega separadas.
+- **Commits:** la convención Conventional Commits (feat, fix, docs, test), que deja un historial legible y permite generar el registro de cambios.
+- **Revisión:** toda solicitud de cambio necesita una aprobación; si cambia una regla de calidad, dos, y una de ellas de quien conoce la red.
+- **Pruebas automáticas:** en cada solicitud corren el linter y las pruebas unitarias, más una prueba de regresión que aplica las reglas a un conjunto de referencia con banderas conocidas y falla si alguna bandera cambia sin explicación.
+- **Versiones del algoritmo:** versión semántica con etiquetas en Git. Cambia la versión mayor si cambia el significado de una bandera, la menor si se agrega una regla y el parche si se corrige un error. Cada dato validado guarda la versión que lo marcó.
+- **Datos grandes:** no se suben al repositorio. Viven en el almacenamiento de objetos; en el repositorio sólo quedan muestras pequeñas para las pruebas.
+- **Secretos:** nunca en el código. Variables de entorno, un archivo local ignorado por Git y un gestor de secretos en producción, más un escáner de secretos antes de cada commit.
+- **README:** para qué sirve, cómo instalar y ejecutar, estructura del repositorio, cómo correr las pruebas, qué versión de reglas está vigente, cómo contribuir, licencia y contacto.
+
+La experiencia con repositorios separados por red y commits trazables muestra que permiten recuperar el código ante la pérdida de un equipo.
