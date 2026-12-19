@@ -16,6 +16,7 @@ __changues__:
     - [2026-12-19][Claude]: Columna bandera pasa a bandera_qc.
     - [2026-12-19][Claude]: Ciclo diario pasa a ciclo diurno.
     - [2026-12-19][Claude]: Figura lluvia-nivel con una banda por serie.
+    - [2026-12-19][Claude]: Eventos de lluvia y respuesta del nivel.
 """
 from sys import path
 from pathlib import Path
@@ -107,6 +108,24 @@ p35  = concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]
             for r, n in (('10min', 1), ('1h', 5), ('1D', 120))])
     .round(3)
     .to_csv(tablas / 'lluvia_367_vs_35_por_resolucion.csv', index=False))
+
+#%% EVENTOS DE LLUVIA INTENSA Y RESPUESTA DEL NIVEL
+# dice si la muestra permite un pronóstico de extremos: horas con lluvia intensa en la 35 y subida máxima del nivel en
+# las 3 h siguientes, frente a la hora previa. Abril es el mes de evaluación de la Tarea B.
+niv_h  = horaria(ban['nivel']['nivel']['valor'], b_n)
+ll_h   = concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]['bandera_qc'], 'sum') for c in ('p1', 'p2')],
+                axis=1).max(axis=1, skipna=False)
+subida = [niv_h.loc[t:t + Timedelta(hours=3)].max() - niv_h.get(t - Timedelta(hours=1), float('nan')) for t in ll_h.index[ll_h >= 10]]
+(DataFrame({
+    'horas_lluvia_ge_10_mm': [int((ll_h >= 10).sum())],
+    'horas_lluvia_ge_20_mm': [int((ll_h >= 20).sum())],
+    'lluvia_max_mm_h': [ll_h.max()],
+    'subida_nivel_3h_min_cm': [min(x for x in subida if x == x)],
+    'subida_nivel_3h_max_cm': [max(x for x in subida if x == x)],
+    'nivel_p99_cm': [niv_h.quantile(0.99)],
+    'horas_abril_sobre_p99': [int((niv_h.loc['2026-04'] > niv_h.quantile(0.99)).sum())]})
+    .round(2)
+    .to_csv(tablas / 'eventos_lluvia_y_nivel.csv', index=False))
 
 #%% HIPÓTESIS (D5): EL NIVEL SUBE CUANDO LLUEVE EN LA 35 O LA 367
 # H1: la anomalía del nivel (sin ciclo diurno) es mayor en los intervalos de 30 min con lluvia que en

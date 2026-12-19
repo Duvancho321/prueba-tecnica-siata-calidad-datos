@@ -178,6 +178,12 @@ con 30 orígenes no se hizo una prueba de significancia entre modelos. Los inter
 variabilidad entre árboles. El intervalo del modelo recomendado cubre el 71 % en temperatura, que con ajuste conformal
 sube al 81 %, y el 81 % y el 86 % en nivel y radiación, donde no se ajusta (`cobertura_conformal.csv`).
 
+**Es un pronóstico de condiciones esperadas, no de extremos.** La muestra no permite entrenar ni evaluar uno de
+extremos: en cinco meses hubo 21 horas con 10 mm/h o más en la 35, y la mayor subida del nivel en las 3 h siguientes fue
+de 5,4 cm. Abril, el mes de evaluación, tiene una sola hora sobre el percentil 99 del nivel
+(`outputs/tablas/tarea_d/eventos_lluvia_y_nivel.csv`). Para alertas haría falta pronosticar la probabilidad de superar
+un umbral y verificarla con detección y falsas alarmas, con años de datos que incluyan crecientes.
+
 **Cuándo fallaría:**
 - En otros meses: el periodo cubre solo diciembre a abril, y la relación lluvia-nivel y el ciclo diurno pueden cambiar.
   El ciclo móvil tarda hasta 28 días en seguir un cambio brusco.
