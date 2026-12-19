@@ -17,7 +17,7 @@ el problema no es la cantidad de datos sino la confiabilidad de algunas medicion
 
 1. **El sensor de nivel 803 necesita revisión.** El 16,4 % de sus minutos quedó marcado como sospechoso o malo. Hay
    saltos a 150-344 cm en días sin lluvia, que SIATA ya había marcado con el código 151, y del 14 al 16 de marzo el
-   nivel subió unos 22 cm sin que lloviera en ninguna de las dos estaciones pluviométricas. Un dato así puede disparar
+   nivel subió unos 22 cm sin que lloviera en la 35 ni en la 367. Un dato así puede disparar
    una alerta falsa o tapar una real.
 2. **La lluvia de la 367 y la de la 35 no coinciden en cantidad, aunque comparten sitio.** Coinciden en qué días
    llueve (correlación de rangos de 0,96 a escala diaria), pero la 367 acumula el 29 % de lo que acumula la 35. El
