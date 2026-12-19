@@ -9,13 +9,15 @@ from statsmodels.tsa.exponential_smoothing.ets import ETSModel
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 
-def horaria(valor, bandera, agregacion='mean', min_validos=45, freq='1h'):
-    """Agrega a `freq` (1 h por defecto) descartando los minutos con bandera malo (2) o faltante (9).
+def horaria(valor, bandera, agregacion='mean', min_validos=45, freq='1h', validas=(0, 1)):
+    """Agrega a `freq` (1 h por defecto) con los minutos de bandera `validas`: por defecto bueno (0) y sospechoso (1).
+
+    Quedan fuera el malo (2) y el faltante (9). Con validas=(0,) el sospechoso tampoco entra.
 
     Una hora con menos de `min_validos` minutos útiles queda NaN: así un hueco no se disfraza de
     calma (lluvia 0) ni de un promedio con pocos minutos.
     """
-    util = valor.where(bandera.isin([0, 1]))
+    util = valor.where(bandera.isin(validas))
     return util.resample(freq).agg(agregacion).where(util.resample(freq).count() >= min_validos)
 
 

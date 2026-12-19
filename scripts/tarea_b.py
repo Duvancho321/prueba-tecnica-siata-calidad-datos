@@ -13,6 +13,7 @@ __changues__:
     - [2026-12-16][Claude]: Primera versión de la Tarea B.
     - [2026-12-19][Claude]: Figuras legibles y columna bandera_qc.
     - [2026-12-19][Claude]: Bosque de cuantiles pasa a boosting.
+    - [2026-12-19][Claude]: Nivel sin sospechosos e intervalo final.
 """
 from sys import path
 from pathlib import Path
@@ -54,14 +55,15 @@ fmt_dia   = FuncFormatter(lambda x, _: f'{num2date(x).day}\n{meses[num2date(x).m
 [d.mkdir(parents=True, exist_ok=True) for d in (tablas, figs)]
 
 #%% PREPROCESAMIENTO (B1)
-# banderas de la Tarea C: malo y faltante fuera, sospechoso se conserva. Agregación horaria: el
+# banderas de la Tarea C: malo y faltante fuera; el sospechoso se conserva en temperatura y radiación, pero no en el nivel,
+# donde incluye episodios como el ascenso de 22 cm sin lluvia del 14 al 16 de marzo (código 151) que contaminarían el entrenamiento. Agregación horaria: el
 # minuto es más fino que cualquier decisión operativa con estas variables y reduce el ruido del
 # sensor. El piranómetro pasa de UTC a hora local antes de agregar.
 ban  = {e: read_parquet(procesado / f'banderas_{e}.parquet') for e in ('meteorologica', 'nivel', 'piranometro', 'pluviometrica')}
 pirl = ban['piranometro'].set_axis(ban['piranometro'].index - Timedelta(hours=5))
 y    = {
     't [°C]': horaria(ban['meteorologica']['t']['valor'], ban['meteorologica']['t']['bandera_qc']),
-    'nivel [cm]': horaria(ban['nivel']['nivel']['valor'], ban['nivel']['nivel']['bandera_qc']),
+    'nivel [cm]': horaria(ban['nivel']['nivel']['valor'], ban['nivel']['nivel']['bandera_qc'], validas=(0,)),
     'radiacion [W/m²]': horaria(pirl['radiacion']['valor'], pirl['radiacion']['bandera_qc']),
 }
 lluvia_35  = concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]['bandera_qc'], 'sum')
@@ -154,6 +156,12 @@ pron.loc[pron['variable'] == 'radiacion [W/m²]', ['ets', 'ets_inf', 'ets_sup', 
 cqr  = [conformal(g['real'], g['boosting_inf'], g['boosting_sup'], g['origen'], nivel_pi)
         for _, g in pron.groupby(['variable', 'h'])]
 pron = pron.join(concat([DataFrame({'boosting_cqr_inf': lo, 'boosting_cqr_sup': hi}) for lo, hi in cqr]))
+# intervalo final: con ajuste conformal en las tres series, donde mejora la cobertura (ver cobertura_conformal.csv).
+# Los orígenes sin calibración previa conservan el intervalo sin ajuste.
+usa_cqr = pron['boosting_cqr_inf'].notna()
+pron['intervalo_inf'] = pron['boosting_cqr_inf'].where(usa_cqr, pron['boosting_inf'])
+pron['intervalo_sup'] = pron['boosting_cqr_sup'].where(usa_cqr, pron['boosting_sup'])
+pron.loc[pron['variable'] == 'radiacion [W/m²]', 'intervalo_inf'] = pron.loc[pron['variable'] == 'radiacion [W/m²]', 'intervalo_inf'].clip(lower=0)
 pron.to_parquet(procesado / 'pronosticos_tarea_b.parquet', index=False)
 
 escala = {k: escala_mase(s.loc[:inicio_ev - Timedelta(hours=1)]) for k, s in y.items()}
@@ -257,14 +265,14 @@ for j, k in enumerate(y):
     ax.plot(y[k].loc[origenes[14] - Timedelta(hours=24):origenes[17]], color='#000000', lw=1, label='Observado')
     for _, g in d.groupby('origen'):
         ax.plot(g['fecha'], g['boosting'], color='#D55E00', lw=1)
-        ax.fill_between(g['fecha'], g['boosting_inf'], g['boosting_sup'], color='#D55E00', alpha=0.2, lw=0)
+        ax.fill_between(g['fecha'], g['intervalo_inf'], g['intervalo_sup'], color='#D55E00', alpha=0.2, lw=0)
         ax.plot(g['fecha'], g['ets'], color='#56B4E9', lw=1, ls='--')
     ax.set(title=nom[k])
     ax.xaxis.set_major_locator(DayLocator())
     ax.xaxis.set_major_formatter(fmt_dia)
     ax.spines[['top', 'right']].set_visible(False)
 axs = fig.get_axes()
-axs[0].plot([], [], color='#D55E00', label='Boosting por cuantiles (mediana y banda P10-P90)')
+axs[0].plot([], [], color='#D55E00', label='Boosting por cuantiles (mediana e intervalo del 80 %)')
 axs[0].plot([], [], color='#56B4E9', ls='--', label='ETS')
 fig.legend(*axs[0].get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.5, 0.95), ncol=3)
 fig.savefig(figs / 'ejemplo_pronostico.png', dpi=dpi, bbox_inches='tight')

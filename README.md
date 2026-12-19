@@ -44,8 +44,8 @@ el problema no es la cantidad de datos sino la confiabilidad de algunas medicion
 Se probaron pronósticos de 1 a 24 horas, entrenando siempre sólo con datos anteriores al momento del pronóstico. Cada
 modelo se comparó con la regla más simple: suponer que cada hora será igual a la misma hora del día anterior.
 
-- **Temperatura, nivel y radiación:** el mejor modelo comete entre un 13 % y un 18 % menos error que esa regla. La
-  mejora es moderada porque el ciclo diurno ya explica la mayor parte de la variación.
+- **Temperatura, nivel y radiación:** el mejor modelo comete entre un 6 % y un 18 % menos error que esa regla. La
+  mejora es moderada, y en el nivel pequeña, porque el ciclo diurno ya explica la mayor parte de la variación.
 - **Lluvia:** el mejor modelo mejora apenas un 2,5 % a la probabilidad histórica de lluvia por hora. Con datos de una
   sola estación se gana casi nada; haría falta información de radar.
 
@@ -167,8 +167,15 @@ línea que lo usa.
   (UTC−5). En hora local habría radiación de noche en 39 882 minutos; en UTC no queda ninguno
   (`outputs/tablas/tarea_c/supuesto_hora_piranometro.csv`).
 - **Banderas:** esquema propio en la columna `bandera_qc`: 0 bueno, 1 sospechoso, 2 malo y 9 faltante. No equivale a la
-  columna `calidad` de SIATA, donde 1 es dato bueno. Los promedios horarios de la Tarea B usan los minutos
-  con bandera 0 o 1 y piden al menos 45 minutos válidos.
+  columna `calidad` de SIATA, donde 1 es dato bueno.
+- **Promedios horarios (Tarea B):** usan los minutos con bandera 0 o 1 en temperatura, radiación y lluvia, y sólo 0 en
+  el nivel, porque el ascenso de unos 22 cm sin lluvia del 14 al 16 de marzo (código 151) contaminaría el
+  entrenamiento. Piden al menos 45 minutos válidos por hora.
+- **Intervalo del pronóstico (Tarea B):** se usa con ajuste conformal en las tres series, porque acerca la cobertura del
+  intervalo del 80 % al valor nominal en todas (`outputs/tablas/tarea_b/cobertura_conformal.csv`).
+- **Cortes de correlación (Tarea D):** 0,3 y 0,15 clasifican cada par como informativo, de ciclo diurno compartido o
+  débil. Son cortes de lectura y no una prueba de significancia: con unas 3 600 horas casi cualquier correlación sale
+  significativa, así que una prueba no separaría los pares.
 - **Columna `calidad`:** el significado de cada código se infirió de los datos y se contrastó con las guías
   publicadas (`outputs/tablas/tarea_c/diccionario_codigos_inferido.csv`). Un dato es dudoso si su código no es 1 ni 2:
   el 2 es un dato confiable recuperado fuera de tiempo real.
