@@ -12,7 +12,7 @@ __status__: "Developer"
 __changues__:
     - [2026-12-16][Claude]: Primera versión de la Tarea C.
     - [2026-12-19][Claude]: Columna bandera pasa a bandera_qc.
-    - [2026-12-19][Claude]: Evidencia del código 1502 del nivel.
+    - [2026-12-19][Claude]: Evidencia de códigos de nivel y radiación.
 """
 from sys import path
 from pathlib import Path
@@ -224,19 +224,37 @@ evts.to_csv(tablas / 'eventos_clasificados.csv', index=False)
 [concat({v: f for (s, v), f in final.items() if s == e}, axis=1).to_parquet(procesado / f'banderas_{e}.parquet')
  for e in reg]
 
-#%% EVIDENCIA DEL CÓDIGO 1502 DEL NIVEL (C5)
-# contraste del 1502 con los minutos de código 1: variación minuto a minuto, nivel y lluvia en las 3 h previas
+#%% EVIDENCIA DE CÓDIGOS DE CALIDAD DEL NIVEL Y DEL PIRANÓMETRO (C5)
+# contraste de cada código con los minutos de código 1: variación minuto a minuto, signo del nivel y
+# lluvia en las 3 h previas; en el piranómetro, la altura del Sol y la razón al valor extraterrestre
 niv  = reg['nivel']
 dif  = niv['nivel'].diff().abs()
+lluv = previa_3h.reindex(niv.index)
+cods = (1, 1502, 1504, 2502)
 (DataFrame({
-    'codigo_calidad': [1, 1502],
-    'minutos': [int((niv['calidad'] == c).sum()) for c in (1, 1502)],
-    'nivel_mediana_cm': [niv['nivel'][niv['calidad'] == c].median() for c in (1, 1502)],
-    'dif_minuto_mediana_cm': [dif[niv['calidad'] == c].median() for c in (1, 1502)],
-    'pct_dif_mayor_0_5_cm': [100 * (dif[niv['calidad'] == c] > 0.5).mean() for c in (1, 1502)],
-    'pct_con_lluvia_previa_3h': [100 * (previa_3h.reindex(niv.index)[niv['calidad'] == c] > 0).mean() for c in (1, 1502)]})
+    'codigo_calidad': cods,
+    'minutos': [int((niv['calidad'] == c).sum()) for c in cods],
+    'nivel_mediana_cm': [niv['nivel'][niv['calidad'] == c].median() for c in cods],
+    'minutos_nivel_negativo': [int((niv['nivel'][niv['calidad'] == c] < 0).sum()) for c in cods],
+    'dif_minuto_mediana_cm': [dif[niv['calidad'] == c].median() for c in cods],
+    'pct_dif_mayor_0_5_cm': [100 * (dif[niv['calidad'] == c] > 0.5).mean() for c in cods],
+    'pct_con_lluvia_previa_3h': [100 * (lluv[niv['calidad'] == c] > 0).mean() for c in cods],
+    'pct_en_diciembre': [100 * (niv.index[niv['calidad'] == c].month == 12).mean() for c in cods]})
     .round(2)
-    .to_csv(tablas / 'evidencia_codigo_1502_nivel.csv', index=False))
+    .to_csv(tablas / 'evidencia_codigos_nivel.csv', index=False))
+
+pir  = reg['piranometro']
+cosz = coseno_cenital(pir.index, lat, lon)
+cods = (1, 1582, 1583)
+(DataFrame({
+    'codigo_calidad': cods,
+    'minutos': [int((pir['calidad'] == c).sum()) for c in cods],
+    'radiacion_mediana': [pir['radiacion'][pir['calidad'] == c].median() for c in cods],
+    'pct_radiacion_menor_100': [100 * (pir['radiacion'][pir['calidad'] == c] < 100).mean() for c in cods],
+    'cos_cenital_mediana': [cosz[pir['calidad'] == c].median() for c in cods],
+    'razon_extraterrestre_mediana': [(pir['radiacion'] / (1361 * cosz.clip(lower=0.05)))[pir['calidad'] == c].median() for c in cods]})
+    .round(3)
+    .to_csv(tablas / 'evidencia_codigos_piranometro.csv', index=False))
 
 #%% DICCIONARIO INFERIDO DE CÓDIGOS DE CALIDAD (C5)
 # interpretación inferida de la estructura temporal, los valores y la comparación con las reglas;
@@ -248,11 +266,11 @@ interpretacion = {
     ('nivel', 2): ('29 bloques cortos', 'sin interpretación con estos datos', 'baja'),
     ('nivel', 151): ('saltos a 150-344 cm sin lluvia previa, bloques de horas', 'salto o lectura espuria del sensor', 'alta'),
     ('nivel', 251): ('2 bloques largos en diciembre con valores > 150 cm', 'variante de 151 (salto o lectura espuria)', 'media'),
-    ('nivel', 1502): ('bloques cortos con más variación minuto a minuto que el código 1; con lluvia previa en menos minutos que el código 1 (evidencia_codigo_1502_nivel.csv)', 'oscilación de corto plazo del nivel no asociada a lluvia', 'media'),
-    ('nivel', 1504): ('valores negativos de madrugada en diciembre', 'nivel bajo el cero de referencia', 'alta'),
-    ('nivel', 2502): ('bloques en diciembre', 'sin interpretación con estos datos', 'baja'),
-    ('piranometro', 1582): ('valores bajos al amanecer y al atardecer', 'radiación con Sol bajo (crepúsculo)', 'media'),
-    ('piranometro', 1583): ('mediana 1154 W/m² y máx. 1611, pero un 25 % bajo 34 W/m²', 'radiación alta respecto a un umbral fijo', 'baja'),
+    ('nivel', 1502): ('bloques cortos con más variación minuto a minuto que el código 1; con lluvia previa en menos minutos que el código 1 (evidencia_codigos_nivel.csv)', 'oscilación de corto plazo del nivel no asociada a lluvia', 'media'),
+    ('nivel', 1504): ('todos con nivel negativo y solo en diciembre; otros minutos negativos conservan el código 1 (evidencia_codigos_nivel.csv)', 'nivel bajo el cero de referencia, marcado solo en diciembre', 'alta'),
+    ('nivel', 2502): ('bloques cortos con más variación minuto a minuto que el código 1, casi todos en diciembre (evidencia_codigos_nivel.csv)', 'oscilación de corto plazo del nivel, de comportamiento similar al 1502', 'media'),
+    ('piranometro', 1582): ('radiación casi nula con el Sol en el horizonte (evidencia_codigos_piranometro.csv)', 'radiación con Sol bajo (amanecer y atardecer)', 'alta'),
+    ('piranometro', 1583): ('con el Sol alto, mediana cercana al valor extraterrestre y casi un tercio de los minutos bajo 100 W/m² (evidencia_codigos_piranometro.csv)', 'radiación inconsistente con la altura del Sol, en ambos sentidos', 'media'),
     ('pluviometrica', 2): ('un bloque de 2944 min en diciembre', 'mantenimiento o dato en revisión', 'baja'),
     ('pluviometrica', 151): ('9 minutos, incluye -999', 'valor de relleno del registrador', 'media'),
     ('pluviometrica', 251): ('1 minuto', 'sin interpretación con estos datos', 'baja'),
