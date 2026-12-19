@@ -5,7 +5,12 @@ pronóstico usa solo datos anteriores a su origen.
 """
 from numpy import sin, cos, pi, sqrt, nan
 from pandas import Series, DataFrame, concat
+from sklearn.pipeline import make_pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.linear_model import ElasticNetCV
+from sklearn.model_selection import TimeSeriesSplit
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 from sklearn.ensemble import HistGradientBoostingRegressor
 from statsmodels.tsa.exponential_smoothing.ets import ETSModel
@@ -40,13 +45,23 @@ def ets(y, pasos, nivel=0.8):
                       'sup': pred['pi_upper'].to_numpy()})
 
 
-def sarima(y, pasos, nivel=0.8, ajuste=None):
-    """SARIMA(1,0,0)(0,1,1) con periodo 24, sencillo; media e intervalo central.
+def ciclo_medio(y, ventana=28):
+    """Ciclo diurno medio causal: para cada hora, la media de esa hora del día en los días anteriores.
+
+    `ventana` son los días previos que entran; None usa todo el pasado (media acumulada). Nunca usa el propio
+    día, así que el ciclo de un día de pronóstico se conoce en su origen (medianoche) y no hay fuga.
+    """
+    return y.groupby(y.index.hour).transform(
+        lambda s: (s.shift(1).expanding(14) if ventana is None else s.shift(1).rolling(ventana, min_periods=ventana // 2)).mean())
+
+
+def sarima(y, pasos, nivel=0.8, ajuste=None, orden=(1, 0, 0), estacional=(0, 1, 1, 24)):
+    """SARIMA sencillo, por defecto (1,0,0)(0,1,1) con periodo 24; media e intervalo central.
 
     Con `ajuste` reutiliza los parámetros ya estimados y solo filtra la serie nueva (statsmodels apply), lo que
     permite pronosticar en cada origen sin reestimar. Devuelve el ajuste usado y el pronóstico.
     """
-    modelo = SARIMAX(y, order=(1, 0, 0), seasonal_order=(0, 1, 1, 24)).fit(disp=False) if ajuste is None else ajuste.apply(y)
+    modelo = SARIMAX(y, order=orden, seasonal_order=estacional).fit(disp=False) if ajuste is None else ajuste.apply(y)
     pred   = modelo.get_forecast(pasos)
     ic     = pred.conf_int(alpha=1 - nivel)
     return modelo, DataFrame({'media': pred.predicted_mean.to_numpy(), 'inf': ic.iloc[:, 0].to_numpy(),
@@ -85,6 +100,15 @@ def bosque_aleatorio(x, y, semilla=0):
     """
     return RandomForestRegressor(n_estimators=200, min_samples_leaf=5, max_samples=0.5, n_jobs=-1,
                                  random_state=semilla).fit(x, y)
+
+
+def elastic_net(x, y):
+    """Elastic net con imputación por mediana y escalado; la penalización se elige con validación temporal.
+
+    Las filas deben venir en orden de tiempo (TimeSeriesSplit lo supone). Solo da pronóstico puntual.
+    """
+    return make_pipeline(SimpleImputer(strategy='median'), StandardScaler(),
+                         ElasticNetCV(l1_ratio=[0.1, 0.5, 0.9], cv=TimeSeriesSplit(5), n_jobs=-1)).fit(x, y)
 
 
 def escala_mase(y, m=24):

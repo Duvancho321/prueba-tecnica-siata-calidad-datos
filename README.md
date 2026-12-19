@@ -36,12 +36,13 @@ de datos sino la confiabilidad de algunas mediciones.
 Se probaron pronósticos de 1 a 24 horas, entrenando sólo con datos anteriores al momento del pronóstico, y se
 compararon con la regla más simple: suponer que cada hora será igual a la misma hora del día anterior.
 
-- **Temperatura, nivel y radiación:** el mejor modelo comete entre un 6 % y un 19 % menos error que esa regla. La mejora
-  es moderada, y en el nivel pequeña, porque el ciclo diurno ya explica casi toda la variación.
+- **Temperatura, nivel y radiación:** restando el ciclo diurno medio antes de modelar, el modelo recomendado comete
+  entre un 15 % y un 19 % menos error que esa regla. La mejora es moderada porque el ciclo diurno ya explica casi toda
+  la variación.
 - **Lluvia:** el mejor modelo mejora apenas un 2,5 % a la probabilidad histórica de lluvia por hora; haría falta radar.
 
-Cada pronóstico trae un intervalo del 80 %. En la temperatura contuvo el dato real el 73 % de las veces, y con un
-ajuste adicional, el 82 %.
+Cada pronóstico trae un intervalo del 80 %. En la temperatura contuvo el dato real el 71 % de las veces, y con un
+ajuste adicional, el 81 %.
 
 <img src="outputs/figuras/tarea_f/vista_series_pronostico.png" alt="Pronóstico de temperatura con su intervalo" width="480">
 
@@ -148,30 +149,42 @@ python -m pytest
 
 ## Tarea B: modelos y recomendación
 
-Se compararon seis pronósticos de 1 a 24 h, con origen móvil en los 30 días de abril: dos referencias (persistencia y
-naive estacional, el valor de 24 h antes), dos estadísticos (ETS y SARIMA(1,0,0)(0,1,1) con periodo 24) y dos de
-aprendizaje automático con rezagos y variables de otras estaciones (boosting por cuantiles y bosque aleatorio). El MASE
-es menor que 1 cuando el modelo supera al naive estacional del entrenamiento
+Se compararon pronósticos de 1 a 24 h, con origen móvil en los 30 días de abril, con dos estrategias. En la primera
+los modelos ven la serie original. En la segunda se resta el ciclo diurno medio (la media de cada hora en los 28 días
+previos; en el nivel, la media acumulada, porque su ciclo es débil y ruidoso), se pronostica la anomalía y se le suma el
+ciclo de la hora pronosticada. Las referencias son la persistencia y el naive estacional, el valor de 24 h antes. El
+MASE es menor que 1 cuando el modelo supera al naive estacional del entrenamiento
 (`outputs/tablas/tarea_b/metricas_continuas.csv`):
 
-| Variable | Naive estacional | ETS | SARIMA | Boosting | Bosque aleatorio |
-|---|---|---|---|---|---|
-| Temperatura | 0,864 | 0,760 | 0,729 | **0,705** | 0,823 |
-| Nivel | 0,642 | 0,927 | 0,654 | **0,602** | 0,634 |
-| Radiación | 0,984 | 0,821 | **0,798** | 0,961 | 0,964 |
+| Variable y estrategia | Naive estacional | ETS | SARIMA / ARIMA | Boosting | Bosque aleatorio | Elastic net |
+|---|---|---|---|---|---|---|
+| Temperatura, serie original | 0,864 | 0,760 | 0,729 | 0,705 | 0,823 | 0,835 |
+| Temperatura, anomalías | | | 0,727 | **0,699** | 0,719 | 0,705 |
+| Nivel, serie original | 0,642 | 0,927 | 0,654 | 0,602 | 0,634 | 0,580 |
+| Nivel, anomalías | | | 0,596 | 0,544 | 0,578 | **0,530** |
+| Radiación, serie original | 0,984 | 0,821 | 0,798 | 0,961 | 0,964 | 1,158 |
+| Radiación, anomalías | | | **0,794** | 0,846 | 0,903 | 0,804 |
 
-**Recomendación para operación:** boosting por cuantiles con ajuste conformal en temperatura y nivel, y SARIMA en
-radiación. En el nivel la ventaja sobre el naive estacional es pequeña (6 %). Los intervalos del 80 % de ETS quedan
-demasiado anchos (cobertura de 0,95 a 0,99) y los del bosque aleatorio demasiado angostos (0,55 a 0,67), porque estos
-últimos solo miden la variabilidad entre árboles (`cobertura_conformal.csv`). SARIMA se reestima cada 7 orígenes y ETS
-en cada uno; los dos usan las 4 semanas previas.
+Sobre la serie original se usa un SARIMA(1,0,0)(0,1,1) con periodo 24; sobre las anomalías, un ARIMA(1,0,1) sin parte
+estacional ni variables externas, que habría que conocer en el futuro. Quitar el ciclo ayuda sobre todo a los modelos
+de aprendizaje automático, que así solo aprenden la desviación respecto a lo normal para esa hora: el boosting en
+radiación pasa de 0,961 a 0,846 y el bosque aleatorio en temperatura de 0,823 a 0,719.
+
+**Recomendación para operación:** la estrategia de anomalías, con boosting por cuantiles en temperatura y nivel y ARIMA
+en radiación, que el tablero muestra con su intervalo del 80 %. En el nivel el elastic net da un error algo menor
+(0,530 frente a 0,544), pero no trae intervalo. Diferencias de unas centésimas de MASE no deberían leerse como ventaja:
+con 30 orígenes no se hizo una prueba de significancia entre modelos. Los intervalos de ETS quedan demasiado anchos
+(cobertura de 0,96 a 0,98) y los del bosque aleatorio demasiado angostos (0,53 a 0,74), porque solo miden la
+variabilidad entre árboles. El intervalo del modelo recomendado cubre el 71 % en temperatura, que con ajuste conformal
+sube al 81 %, y el 81 % y el 86 % en nivel y radiación, donde no se ajusta (`cobertura_conformal.csv`).
 
 **Cuándo fallaría:**
 - En otros meses: el periodo cubre solo diciembre a abril, y la relación lluvia-nivel y el ciclo diurno pueden cambiar.
+  El ciclo móvil tarda hasta 28 días en seguir un cambio brusco.
 - Si una falla del sensor entra al entrenamiento: el nivel depende de que las banderas excluyan episodios como el
   ascenso de 22 cm sin lluvia del 14 al 16 de marzo.
 - En crecientes: la muestra no tiene eventos grandes de nivel, así que el modelo no aprendió a anticiparlos.
-- Si falla la estación 35: el boosting del nivel usa su lluvia como principal variable externa.
+- Si falla la estación 35: el modelo del nivel usa su lluvia como principal variable externa.
 
 ## Supuestos que cambian resultados
 
@@ -186,8 +199,9 @@ línea que lo usa.
 - **Promedios horarios (Tarea B):** usan los minutos con bandera 0 o 1 en temperatura, radiación y lluvia, y sólo 0 en
   el nivel, porque el ascenso de unos 22 cm sin lluvia del 14 al 16 de marzo (código 151) contaminaría el
   entrenamiento. Piden al menos 45 minutos válidos por hora.
-- **Intervalo del pronóstico (Tarea B):** se usa con ajuste conformal en las tres series, porque acerca la cobertura del
-  intervalo del 80 % al valor nominal en todas (`outputs/tablas/tarea_b/cobertura_conformal.csv`).
+- **Intervalo del pronóstico (Tarea B):** el ajuste conformal se aplica solo en temperatura, donde el intervalo del
+  modelo recomendado cubre menos del 80 %; en nivel y radiación ya cubre el 81 % y el 86 %, y el ajuste lo ensancharía
+  más (`outputs/tablas/tarea_b/cobertura_conformal.csv`).
 - **Cortes de correlación (Tarea D):** 0,3 y 0,15 clasifican cada par como informativo, de ciclo diurno compartido o
   débil. Son cortes de lectura y no una prueba de significancia: con unas 3 600 horas casi cualquier correlación sale
   significativa, así que una prueba no separaría los pares.

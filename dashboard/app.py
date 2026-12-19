@@ -14,6 +14,7 @@ __changues__:
     - [2026-12-19][Claude]: Columna bandera pasa a bandera_qc.
     - [2026-12-19][Claude]: Ciclo diurno y boosting en los textos.
     - [2026-12-19][Claude]: Eje del nivel y intervalo final.
+    - [2026-12-19][Claude]: Pronóstico del modelo recomendado.
 """
 from pathlib import Path
 from pandas import DataFrame, Timedelta, Timestamp, read_csv, read_parquet
@@ -119,7 +120,8 @@ ayuda = html.Div([
                   'de los minutos recibidos marcados sospechoso o malo. Oportunidad: requiere la hora de llegada '
                   'de cada dato, que estos archivos no traen.')]),
     html.Details([html.Summary('Pronóstico'), html.P('Abril, 30 orígenes diarios a las 00:00, horizonte 1-24 h. La '
-                  'línea es la mediana del boosting por cuantiles y la banda el intervalo del 80 %, con ajuste conformal.')]),
+                  'línea es el pronóstico del modelo recomendado (boosting sobre anomalías en temperatura y nivel, ARIMA sobre '
+                  'anomalías en radiación) y la banda su intervalo del 80 % (con ajuste conformal en temperatura).')]),
     html.Details([html.Summary('Relaciones'), html.P('Sin ciclo diurno: a cada hora se le resta la media de esa hora '
                   'en su mes. La lluvia no se transforma. Rezagos: diferencia de nivel con y sin lluvia; la banda '
                   'es el 95 % de la nula (lluvia desplazada días enteros).')]),
@@ -190,8 +192,8 @@ def serie(estacion, variable, desde, hasta, capas):
             fig.add_trace(Scatter(x=list(g['fecha']) + list(g['fecha'][::-1]), y=list(g['intervalo_sup']) + list(g['intervalo_inf'][::-1]),
                                   fill='toself', fillcolor='rgba(0,158,115,0.2)', line={'width': 0}, hoverinfo='skip',
                                   showlegend=o == p['origen'].min(), name='intervalo 80 %'), row=1, col=1)
-            fig.add_trace(Scatter(x=g['fecha'], y=g['boosting'], line={'color': color['pronostico'], 'width': 1.5},
-                                  showlegend=o == p['origen'].min(), name='pronóstico (mediana)'), row=1, col=1)
+            fig.add_trace(Scatter(x=g['fecha'], y=g['pronostico'], line={'color': color['pronostico'], 'width': 1.5},
+                                  showlegend=o == p['origen'].min(), name='pronóstico'), row=1, col=1)
     fig.add_trace(Heatmap(x=tira.index, y=['calidad'], z=[tira.to_numpy()], zmin=0, zmax=9, showscale=False,
                           colorscale=[[0, '#F2F2F2'], [0.05, '#F2F2F2'], [0.05, color['sospechoso']], [0.16, color['sospechoso']],
                                       [0.16, color['malo']], [0.5, color['malo']], [0.5, '#444444'], [1, '#444444']],
