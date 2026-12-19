@@ -1,7 +1,7 @@
 """
 Tarea D: relaciones entre variables dentro y entre estaciones.
 
-Compara cada par en tres formas (original, sin ciclo diario y primera diferencia) para separar la
+Compara cada par en tres formas (original, sin ciclo diurno y primera diferencia) para separar la
 correlación que solo comparte el ciclo del Sol de la que aporta información. Usa Spearman,
 información mutua y correlación cruzada con rezagos, y prueba una hipótesis: el nivel en la 803
 sube cuando llueve en la 35 o la 367.
@@ -14,6 +14,7 @@ __changues__:
     - [2026-12-16][Claude]: Primera versión de la Tarea D.
     - [2026-12-16][Claude]: Funciones movidas a relations.py.
     - [2026-12-19][Claude]: Columna bandera pasa a bandera_qc.
+    - [2026-12-19][Claude]: Ciclo diario pasa a ciclo diurno.
 """
 from sys import path
 from pathlib import Path
@@ -63,22 +64,22 @@ x    = DataFrame({
 x    = x.loc[x['t [°C]'].index[0]:x['t [°C]'].index[-1]]
 
 #%% TRES FORMAS DE CADA SERIE (D1, D3)
-# sin ciclo diario: se resta la media de cada hora del día dentro de su mes, que sigue los cambios
+# sin ciclo diurno: se resta la media de cada hora del día dentro de su mes, que sigue los cambios
 # lentos de amplitud (la radiación de diciembre no es la de abril) sin modelos que rellenen huecos
 # la lluvia no se transforma: restarle la media horaria rompe los empates en cero y ordena las horas
 # secas por la hora del día, lo que fabrica correlación entre las dos estaciones (0,66 → 0,92)
 llu    = [c for c in x if 'lluvia' in c]
 formas = {
     'original': x,
-    'sin ciclo diario': sin_ciclo(x).assign(**x[llu]),
+    'sin ciclo diurno': sin_ciclo(x).assign(**x[llu]),
     'primera diferencia': x.diff()}
 spear  = {f: z.corr(method='spearman', min_periods=500) for f, z in formas.items()}
 [s.round(3).to_csv(tablas / f"spearman_{f.replace(' ', '_')}.csv") for f, s in spear.items()]
 
 #%% INFORMACIÓN MUTUA Y CLASIFICACIÓN DE PARES (D3, D4)
-# la información mutua capta dependencia no monótona; se calcula sin ciclo diario para no medir otra
+# la información mutua capta dependencia no monótona; se calcula sin ciclo diurno para no medir otra
 # vez el Sol. No se calcula con lluvia: el estimador por vecinos se infla con miles de ceros empatados
-z      = formas['sin ciclo diario']
+z      = formas['sin ciclo diurno']
 pares  = [(a, b) for i, a in enumerate(x) for b in list(x)[i + 1:]]
 mi     = {(a, b): float('nan') if 'lluvia' in a + b else
           mutual_info_regression(z[[a, b]].dropna()[[a]], z[[a, b]].dropna()[b], random_state=semilla)[0]
@@ -86,8 +87,8 @@ mi     = {(a, b): float('nan') if 'lluvia' in a + b else
 # umbrales de lectura, no de significancia: con n ~ 3600 casi todo es significativo
 tabla  = DataFrame([{'a': a, 'b': b, **{f'spearman_{f}': spear[f].loc[a, b] for f in formas}, 'mi_sin_ciclo': mi[(a, b)]}
                     for a, b in pares])
-tabla['lectura'] = ['ciclo diario compartido' if abs(o) >= 0.3 and abs(d) < 0.15 else 'informativa' if abs(d) >= 0.3
-                    else 'débil' for o, d in zip(tabla['spearman_original'], tabla['spearman_sin ciclo diario'])]
+tabla['lectura'] = ['ciclo diurno compartido' if abs(o) >= 0.3 and abs(d) < 0.15 else 'informativa' if abs(d) >= 0.3
+                    else 'débil' for o, d in zip(tabla['spearman_original'], tabla['spearman_sin ciclo diurno'])]
 (tabla.round(3)
     .sort_values('spearman_original', key=abs, ascending=False)
     .to_csv(tablas / 'pares_tres_formas.csv', index=False))
@@ -106,10 +107,10 @@ p35  = concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]
     .to_csv(tablas / 'lluvia_367_vs_35_por_resolucion.csv', index=False))
 
 #%% HIPÓTESIS (D5): EL NIVEL SUBE CUANDO LLUEVE EN LA 35 O LA 367
-# H1: la anomalía del nivel (sin ciclo diario) es mayor en los intervalos de 30 min con lluvia que en
+# H1: la anomalía del nivel (sin ciclo diurno) es mayor en los intervalos de 30 min con lluvia que en
 # los secos, y la diferencia se mantiene unas horas. Nula: se desplaza la lluvia un número entero de
 # días, lo que conserva la hora de las lluvias de la tarde y rompe la coincidencia con el nivel.
-# Una correlación directa lluvia-cambio de nivel sale negativa solo por el ciclo diario: llueve en
+# Una correlación directa lluvia-cambio de nivel sale negativa solo por el ciclo diurno: llueve en
 # la tarde y el nivel baja en la noche, con o sin lluvia.
 niv30 = horaria(ban['nivel']['nivel']['valor'], b_n, 'mean', 22, '30min')
 an30  = sin_ciclo(niv30)
@@ -137,16 +138,16 @@ for nombre, ll in llu30.items():
     .round(4)
     .to_csv(tablas / 'hipotesis_lluvia_nivel.csv'))
 
-# rezago de la temperatura respecto a la radiación, sin ciclo diario (D2 dentro de la física conocida)
+# rezago de la temperatura respecto a la radiación, sin ciclo diurno (D2 dentro de la física conocida)
 tr = DataFrame({'rezago_h': arange(-6, 7),
                 'spearman': [z['radiacion [W/m²]'].corr(z['t [°C]'].shift(-k), method='spearman') for k in range(-6, 7)]})
 tr.round(3).to_csv(tablas / 'correlacion_cruzada_radiacion_t.csv', index=False)
 
-#%% FIGURA: MATRICES DE SPEARMAN ORIGINAL Y SIN CICLO DIARIO
+#%% FIGURA: MATRICES DE SPEARMAN ORIGINAL Y SIN CICLO DIURNO
 etq = [c.split(' [')[0] for c in x]
 fig = figure(figsize=(12, 5.2))
 gs  = fig.add_gridspec(1, 3, width_ratios=[1, 1, 0.04], wspace=0.15)
-for j, f in enumerate(('original', 'sin ciclo diario')):
+for j, f in enumerate(('original', 'sin ciclo diurno')):
     ax = fig.add_subplot(gs[j])
     im = ax.imshow(spear[f].to_numpy(), cmap='RdBu_r', vmin=-1, vmax=1)
     [ax.text(c, r, f'{spear[f].iat[r, c]:.2f}', ha='center', va='center', fontsize=7)
@@ -173,6 +174,6 @@ ax  = fig.add_subplot(gs[1])
 ax.plot(tr['rezago_h'], tr['spearman'], color='#D55E00', marker='s', ms=3)
 ax.axvline(0, color='#999999', lw=0.8)
 ax.set(xlabel='Rezago de la temperatura respecto a la radiación [h]', ylabel='ρ de Spearman [-]',
-       title='Radiación y temperatura, sin ciclo diario')
+       title='Radiación y temperatura, sin ciclo diurno')
 ax.spines[['top', 'right']].set_visible(False)
 fig.savefig(figs / 'lluvia_nivel_y_radiacion_t.png', dpi=dpi, bbox_inches='tight')

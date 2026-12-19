@@ -12,6 +12,7 @@ __status__: "Developer"
 __changues__:
     - [2026-12-16][Claude]: Primera versión de la Tarea B.
     - [2026-12-19][Claude]: Figuras legibles y columna bandera_qc.
+    - [2026-12-19][Claude]: Bosque de cuantiles pasa a boosting.
 """
 from sys import path
 from pathlib import Path
@@ -26,7 +27,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import HistGradientBoostingClassifier
 
 path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-from siata_qc.models import horaria, rellenar, ets, directa, bosque_cuantil, escala_mase, errores, conformal
+from siata_qc.models import horaria, rellenar, ets, directa, boosting_cuantil, escala_mase, errores, conformal
 
 #%% CONFIGURACIÓN
 raiz      = Path(__file__).resolve().parents[1]
@@ -46,7 +47,7 @@ nom       = {'t [°C]': 'T [°C]', 'nivel [cm]': 'Nivel [cm]', 'radiacion [W/m²
              'lluvia 35 [mm/h]': 'Lluvia 35 [mm/h]'}
 col       = {'t [°C]': '#CC79A7', 'nivel [cm]': '#0072B2', 'radiacion [W/m²]': '#E69F00', 'lluvia 35 [mm/h]': '#009E73'}
 nom_mod   = {'persistencia': 'Persistencia', 'ingenuo_estacional': 'Ingenuo estacional (valor de 24 h antes)',
-             'ets': 'ETS', 'bosque': 'Boosting por cuantiles', 'bosque_cqr': 'Boosting con ajuste conformal'}
+             'ets': 'ETS', 'boosting': 'Boosting por cuantiles', 'boosting_cqr': 'Boosting con ajuste conformal'}
 meses     = ('ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic')
 fmt_mes   = FuncFormatter(lambda x, _: f'{meses[num2date(x).month - 1]}\n{num2date(x).year}')
 fmt_dia   = FuncFormatter(lambda x, _: f'{num2date(x).day}\n{meses[num2date(x).month - 1]}')
@@ -85,7 +86,7 @@ stl = {k: STL(rellenar(s), period=24, robust=True).fit() for k, s in y.items()}
     'fuerza_estacional': max(0, 1 - stl[k].resid.var() / (stl[k].seasonal + stl[k].resid).var()),
     'fuerza_tendencia': max(0, 1 - stl[k].resid.var() / (stl[k].trend + stl[k].resid).var())}
     for k, s in y.items()
-    for forma, z in (('original', rellenar(s)), ('sin estacionalidad diaria', rellenar(s) - stl[k].seasonal),
+    for forma, z in (('original', rellenar(s)), ('sin ciclo diurno', rellenar(s) - stl[k].seasonal),
                      ('diferencia de 24 h', rellenar(s).diff(24).dropna()))])
     .round(4)
     .to_csv(tablas / 'estacionariedad.csv', index=False))
@@ -118,7 +119,7 @@ fig.savefig(figs / 'acf_horaria.png', dpi=dpi, bbox_inches='tight')
 
 #%% PRONÓSTICO DE VARIABLES CONTINUAS CON ORIGEN MÓVIL (B3, B4, B5)
 # cada origen es la medianoche de un día de abril; horizonte 1-24 h. ETS se reajusta en cada origen
-# con las 4 semanas previas; el bosque de cuantiles se reajusta cada 7 orígenes con todo lo anterior
+# con las 4 semanas previas; el boosting por cuantiles se reajusta cada 7 orígenes con todo lo anterior
 # (solo filas cuyo objetivo ya se conocía en el origen). Ningún modelo ve datos posteriores al origen.
 exo = {
     't [°C]': DataFrame({'h': h_met, 'pr': pr_met, 'dpr3': pr_met.diff(3)}),
@@ -134,7 +135,7 @@ for k, s in y.items():
         real = s.loc[o:o + Timedelta(hours=pasos - 1)]
         if i % reajuste == 0:
             ent = tab.loc[(tab['fecha_objetivo'] < o) & tab['objetivo'].notna()]
-            mod = bosque_cuantil(ent[xs], ent['objetivo'])
+            mod = boosting_cuantil(ent[xs], ent['objetivo'])
         fila = tab.loc[[o - Timedelta(hours=1)]].sort_values('h')
         e    = ets(hist.iloc[-28 * 24:], pasos, nivel_pi)
         pron.append(DataFrame({
@@ -142,22 +143,22 @@ for k, s in y.items():
             'persistencia': hist.iloc[-1],
             'ingenuo_estacional': hist.iloc[-24:].to_numpy(),
             'ets': e['media'], 'ets_inf': e['inf'], 'ets_sup': e['sup'],
-            'bosque': mod[0.5].predict(fila[xs]), 'bosque_inf': mod[0.1].predict(fila[xs]),
-            'bosque_sup': mod[0.9].predict(fila[xs])}))
+            'boosting': mod[0.5].predict(fila[xs]), 'boosting_inf': mod[0.1].predict(fila[xs]),
+            'boosting_sup': mod[0.9].predict(fila[xs])}))
 pron = concat(pron, ignore_index=True)
 # la radiación no puede ser negativa: se recorta el pronóstico, no el dato
-pron.loc[pron['variable'] == 'radiacion [W/m²]', ['ets', 'ets_inf', 'ets_sup', 'bosque', 'bosque_inf', 'bosque_sup']] = (
-    pron.loc[pron['variable'] == 'radiacion [W/m²]', ['ets', 'ets_inf', 'ets_sup', 'bosque', 'bosque_inf', 'bosque_sup']].clip(lower=0))
+pron.loc[pron['variable'] == 'radiacion [W/m²]', ['ets', 'ets_inf', 'ets_sup', 'boosting', 'boosting_inf', 'boosting_sup']] = (
+    pron.loc[pron['variable'] == 'radiacion [W/m²]', ['ets', 'ets_inf', 'ets_sup', 'boosting', 'boosting_inf', 'boosting_sup']].clip(lower=0))
 # propuesta pendiente de revisión: CQR por serie y horizonte con orígenes previos. Los 7 primeros
 # orígenes no tienen con qué calibrar, por eso la cobertura se compara en los orígenes 8 a 30.
-cqr  = [conformal(g['real'], g['bosque_inf'], g['bosque_sup'], g['origen'], nivel_pi)
+cqr  = [conformal(g['real'], g['boosting_inf'], g['boosting_sup'], g['origen'], nivel_pi)
         for _, g in pron.groupby(['variable', 'h'])]
-pron = pron.join(concat([DataFrame({'bosque_cqr_inf': lo, 'bosque_cqr_sup': hi}) for lo, hi in cqr]))
+pron = pron.join(concat([DataFrame({'boosting_cqr_inf': lo, 'boosting_cqr_sup': hi}) for lo, hi in cqr]))
 pron.to_parquet(procesado / 'pronosticos_tarea_b.parquet', index=False)
 
 escala = {k: escala_mase(s.loc[:inicio_ev - Timedelta(hours=1)]) for k, s in y.items()}
 modelos = {'persistencia': (None, None), 'ingenuo_estacional': (None, None), 'ets': ('ets_inf', 'ets_sup'),
-           'bosque': ('bosque_inf', 'bosque_sup')}
+           'boosting': ('boosting_inf', 'boosting_sup')}
 met = DataFrame([{'variable': k, 'modelo': m, **errores(g['real'], g[m], escala[k],
                                                          None if lo is None else g[lo], None if hi is None else g[hi])}
                  for k, g in pron.groupby('variable') for m, (lo, hi) in modelos.items()])
@@ -186,9 +187,9 @@ prob   = DataFrame({
     'climatologia': clima.reindex(pru['fecha_objetivo'].dt.hour).to_numpy(),
     'persistencia': (pru['ll1'] >= 0.254).astype(float).to_numpy(),
     'logistica': LogisticRegression(max_iter=1000).fit(ent[x_ll], ent['obj']).predict_proba(pru[x_ll])[:, 1],
-    'bosque': HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05, random_state=0)
+    'boosting': HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05, random_state=0)
         .fit(ent[x_ll], ent['obj']).predict_proba(pru[x_ll])[:, 1]})
-brier = {m: ((prob[m] - prob['obs']) ** 2).mean() for m in ('climatologia', 'persistencia', 'logistica', 'bosque')}
+brier = {m: ((prob[m] - prob['obs']) ** 2).mean() for m in ('climatologia', 'persistencia', 'logistica', 'boosting')}
 (DataFrame({'brier': brier, 'bss_vs_climatologia': {m: 1 - b / brier['climatologia'] for m, b in brier.items()}})
     .assign(frecuencia_observada=prob['obs'].mean(), n=len(prob))
     .round(4)
@@ -215,10 +216,10 @@ fig.savefig(figs / 'mase_por_horizonte.png', dpi=dpi, bbox_inches='tight')
 cal = pron[pron['origen'] >= origenes[reajuste]]
 cob = DataFrame([{'variable': k, 'modelo': m, 'h': h,
                   'cobertura': ((g['real'] >= g[f'{m}_inf']) & (g['real'] <= g[f'{m}_sup']))[g['real'].notna()].mean()}
-                 for (k, h), g in cal.groupby(['variable', 'h']) for m in ('ets', 'bosque', 'bosque_cqr')])
-(DataFrame([{'variable': k, 'modelo': m, **errores(g['real'], g['bosque'] if m == 'bosque_cqr' else g[m], escala[k],
+                 for (k, h), g in cal.groupby(['variable', 'h']) for m in ('ets', 'boosting', 'boosting_cqr')])
+(DataFrame([{'variable': k, 'modelo': m, **errores(g['real'], g['boosting'] if m == 'boosting_cqr' else g[m], escala[k],
                                                     g[f'{m}_inf'], g[f'{m}_sup'])}
-            for k, g in cal.groupby('variable') for m in ('ets', 'bosque', 'bosque_cqr')])
+            for k, g in cal.groupby('variable') for m in ('ets', 'boosting', 'boosting_cqr')])
     .round(3)
     .to_csv(tablas / 'cobertura_conformal.csv', index=False))
 cob.round(3).to_csv(tablas / 'cobertura_por_horizonte.csv', index=False)
@@ -236,7 +237,7 @@ axs[0].set_ylabel('Cobertura del intervalo 80 % [-]')
 ax  = fig.add_subplot(gs[3])
 bins = [0, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 1.0]
 fiab = {m: prob.groupby(cut(prob[m], bins, include_lowest=True), observed=True)[[m, 'obs']].mean()
-        for m in ('logistica', 'bosque')}
+        for m in ('logistica', 'boosting')}
 [ax.plot(f[m], f['obs'], marker=mk, color=c, label=n) for (m, f), c, mk, n in
  zip(fiab.items(), ('#56B4E9', '#D55E00'), ('o', 's'), ('Logística', 'Boosting'))]
 ax.plot([0, 1], [0, 1], color='#999999', ls='--', lw=0.8)
@@ -255,8 +256,8 @@ for j, k in enumerate(y):
     d  = pron[(pron['variable'] == k) & (pron['origen'].isin(origenes[14:17]))]
     ax.plot(y[k].loc[origenes[14] - Timedelta(hours=24):origenes[17]], color='#000000', lw=1, label='Observado')
     for _, g in d.groupby('origen'):
-        ax.plot(g['fecha'], g['bosque'], color='#D55E00', lw=1)
-        ax.fill_between(g['fecha'], g['bosque_inf'], g['bosque_sup'], color='#D55E00', alpha=0.2, lw=0)
+        ax.plot(g['fecha'], g['boosting'], color='#D55E00', lw=1)
+        ax.fill_between(g['fecha'], g['boosting_inf'], g['boosting_sup'], color='#D55E00', alpha=0.2, lw=0)
         ax.plot(g['fecha'], g['ets'], color='#56B4E9', lw=1, ls='--')
     ax.set(title=nom[k])
     ax.xaxis.set_major_locator(DayLocator())

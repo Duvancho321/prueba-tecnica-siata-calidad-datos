@@ -1,10 +1,10 @@
 variable,serie,adf_p,kpss_p,fuerza_estacional,fuerza_tendencia
 t [°C],original,0.0,0.0437,0.8486,0.4519
-t [°C],sin estacionalidad diaria,0.0,0.0441,0.8486,0.4519
+t [°C],sin ciclo diurno,0.0,0.0441,0.8486,0.4519
 t [°C],diferencia de 24 h,0.0,0.1,0.8486,0.4519
 nivel [cm],original,0.0,0.0776,0.2359,0.5484
-nivel [cm],sin estacionalidad diaria,0.0,0.0795,0.2359,0.5484
+nivel [cm],sin ciclo diurno,0.0,0.0795,0.2359,0.5484
 nivel [cm],diferencia de 24 h,0.0,0.1,0.2359,0.5484
 radiacion [W/m²],original,0.0,0.01,0.8504,0.0673
-radiacion [W/m²],sin estacionalidad diaria,0.0,0.01,0.8504,0.0673
+radiacion [W/m²],sin ciclo diurno,0.0,0.01,0.8504,0.0673
 radiacion [W/m²],diferencia de 24 h,0.0,0.1,0.8504,0.0673

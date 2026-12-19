@@ -29,7 +29,7 @@ def rellenar(y, limite=3):
 
 
 def ets(y, pasos, nivel=0.8):
-    """ETS aditivo con estacionalidad diaria (24 h), sin tendencia; media e intervalo central."""
+    """ETS aditivo con ciclo diurno (24 h), sin tendencia; media e intervalo central."""
     ajuste = ETSModel(rellenar(y), error='add', trend=None, seasonal='add', seasonal_periods=24).fit(disp=False)
     pred   = ajuste.get_prediction(start=len(y), end=len(y) + pasos - 1).summary_frame(alpha=1 - nivel)
     return DataFrame({'media': pred['mean'].to_numpy(), 'inf': pred['pi_lower'].to_numpy(),
@@ -54,7 +54,7 @@ def directa(y, exogenas=None, horizontes=range(1, 25)):
         fecha_objetivo=base.index + h * base.index.freq) for h in horizontes])
 
 
-def bosque_cuantil(x, y, cuantiles=(0.1, 0.5, 0.9), semilla=0):
+def boosting_cuantil(x, y, cuantiles=(0.1, 0.5, 0.9), semilla=0):
     """Un HistGradientBoosting por cuantil; la mediana es el pronóstico puntual."""
     return {q: HistGradientBoostingRegressor(loss='quantile', quantile=q, max_iter=300, learning_rate=0.05,
                                              random_state=semilla).fit(x, y) for q in cuantiles}

@@ -12,6 +12,7 @@ __changues__:
     - [2026-12-16][Claude]: Primera versión del tablero.
     - [2026-12-19][Claude]: Estados Aceptable, Alerta y Crítico.
     - [2026-12-19][Claude]: Columna bandera pasa a bandera_qc.
+    - [2026-12-19][Claude]: Ciclo diurno y boosting en los textos.
 """
 from pathlib import Path
 from pandas import DataFrame, Timedelta, Timestamp, read_csv, read_parquet
@@ -47,7 +48,7 @@ eventos = eventos.assign(estacion=eventos['estacion'].map(nombres), inicio=event
                          fin=eventos['fin'].dt.strftime('%Y-%m-%d %H:%M'))
 codigos = read_csv(tablas / 'tarea_c' / 'diccionario_codigos_inferido.csv')
 spear   = {f: read_csv(tablas / 'tarea_d' / f"spearman_{f.replace(' ', '_')}.csv", index_col=0)
-           for f in ('original', 'sin ciclo diario', 'primera diferencia')}
+           for f in ('original', 'sin ciclo diurno', 'primera diferencia')}
 resp    = read_csv(tablas / 'tarea_d' / 'respuesta_nivel_a_lluvia.csv')
 rad_t   = read_csv(tablas / 'tarea_d' / 'correlacion_cruzada_radiacion_t.csv')
 
@@ -105,7 +106,7 @@ pestanas = dcc.Tabs(id='pestanas', value='salud', children=[
                              filter_action='native', sort_action='native',
                              style_cell={'fontFamily': 'sans-serif', 'fontSize': 12, 'padding': '4px'})]),
     dcc.Tab(label='4 · Relaciones', value='relaciones', children=[
-        dcc.RadioItems(id='forma', value='sin ciclo diario', inline=True, style={'margin': '12px 0'},
+        dcc.RadioItems(id='forma', value='sin ciclo diurno', inline=True, style={'margin': '12px 0'},
                        options=[{'label': f' {f} ', 'value': f} for f in spear]),
         html.Div([dcc.Graph(id='matriz', style={'width': '55%'}), dcc.Graph(id='rezagos', style={'width': '45%'})],
                  style={'display': 'flex'})])])
@@ -117,8 +118,8 @@ ayuda = html.Div([
                   'de los minutos recibidos marcados sospechoso o malo. Oportunidad: requiere la hora de llegada '
                   'de cada dato, que estos archivos no traen.')]),
     html.Details([html.Summary('Pronóstico'), html.P('Abril, 30 orígenes diarios a las 00:00, horizonte 1-24 h. La '
-                  'línea es la mediana del bosque por cuantiles y la banda su P10-P90 sin ajuste conformal.')]),
-    html.Details([html.Summary('Relaciones'), html.P('Sin ciclo diario: a cada hora se le resta la media de esa hora '
+                  'línea es la mediana del boosting por cuantiles y la banda su P10-P90 sin ajuste conformal.')]),
+    html.Details([html.Summary('Relaciones'), html.P('Sin ciclo diurno: a cada hora se le resta la media de esa hora '
                   'en su mes. La lluvia no se transforma. Rezagos: diferencia de nivel con y sin lluvia; la banda '
                   'es el 95 % de la nula (lluvia desplazada días enteros).')]),
     html.Details([html.Summary('Supuestos'), html.P('El piranómetro se registra en UTC y aquí se muestra en hora '
@@ -185,10 +186,10 @@ def serie(estacion, variable, desde, hasta, capas):
     if 'pronostico' in capas and (estacion, variable) in pron_var:
         p = pron[(pron['variable'] == pron_var[(estacion, variable)]) & pron['fecha'].between(agg.index.min(), agg.index.max())]
         for o, g in p.groupby('origen'):
-            fig.add_trace(Scatter(x=list(g['fecha']) + list(g['fecha'][::-1]), y=list(g['bosque_sup']) + list(g['bosque_inf'][::-1]),
+            fig.add_trace(Scatter(x=list(g['fecha']) + list(g['fecha'][::-1]), y=list(g['boosting_sup']) + list(g['boosting_inf'][::-1]),
                                   fill='toself', fillcolor='rgba(0,158,115,0.2)', line={'width': 0}, hoverinfo='skip',
                                   showlegend=o == p['origen'].min(), name='P10-P90'), row=1, col=1)
-            fig.add_trace(Scatter(x=g['fecha'], y=g['bosque'], line={'color': color['pronostico'], 'width': 1.5},
+            fig.add_trace(Scatter(x=g['fecha'], y=g['boosting'], line={'color': color['pronostico'], 'width': 1.5},
                                   showlegend=o == p['origen'].min(), name='pronóstico (mediana)'), row=1, col=1)
     fig.add_trace(Heatmap(x=tira.index, y=['calidad'], z=[tira.to_numpy()], zmin=0, zmax=9, showscale=False,
                           colorscale=[[0, '#F2F2F2'], [0.05, '#F2F2F2'], [0.05, color['sospechoso']], [0.16, color['sospechoso']],

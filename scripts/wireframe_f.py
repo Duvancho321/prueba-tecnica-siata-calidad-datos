@@ -24,7 +24,7 @@ vistas = {
     '3 · Anomalías': [((0.03, 0.70, 0.94, 0.12), 'Filtros: estación · variable · categoría · duración'),
                       ((0.03, 0.08, 0.94, 0.58), 'Tabla de eventos (inicio, fin, minutos, motivo,\n'
                                                  'categoría, código SIATA) ordenable\nclic en una fila → abre la serie en esa fecha')],
-    '4 · Relaciones': [((0.03, 0.70, 0.94, 0.12), 'Forma: original · sin ciclo diario · diferencia'),
+    '4 · Relaciones': [((0.03, 0.70, 0.94, 0.12), 'Forma: original · sin ciclo diurno · diferencia'),
                        ((0.03, 0.08, 0.45, 0.58), 'Matriz de Spearman\n(el título dice la forma)'),
                        ((0.52, 0.08, 0.45, 0.58), 'Rezagos:\nlluvia → nivel\nradiación → temperatura')]}
 
@@ -43,7 +43,7 @@ for (titulo, cajas), pos in zip(vistas.items(), ((0, 0), (0, 1), (1, 0), (1, 1))
 ax = fig.add_subplot(gs[:, 2])
 ax.add_patch(Rectangle((0, 0), 1, 1, fill=False, ec='#000000', lw=1.2))
 ax.text(0.06, 0.95, 'Ayuda (panel lateral)\n\n· Qué mide cada indicador\n  y sus umbrales\n· Banderas 0/1/2/9\n  y qué regla las puso\n'
-        '· Diccionario de códigos\n  de calidad inferido\n· Supuestos: piranómetro\n  en UTC, ciclo diario\n  restado por mes y hora\n'
+        '· Diccionario de códigos\n  de calidad inferido\n· Supuestos: piranómetro\n  en UTC, ciclo diurno\n  restado por mes y hora\n'
         '· Cómo leer la banda\n  del pronóstico', va='top', fontsize=8)
 ax.set(xlim=(-0.01, 1.01), ylim=(-0.01, 1.01))
 ax.axis('off')

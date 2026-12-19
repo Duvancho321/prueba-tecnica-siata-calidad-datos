@@ -1,15 +1,15 @@
-a,b,spearman_original,spearman_sin ciclo diario,spearman_primera diferencia,mi_sin_ciclo,lectura
+a,b,spearman_original,spearman_sin ciclo diurno,spearman_primera diferencia,mi_sin_ciclo,lectura
 t [°C],h [%],-0.911,-0.808,-0.866,0.728,informativa
 lluvia 367 [mm],lluvia 35 [mm],0.658,0.658,0.622,,informativa
 t [°C],radiacion [W/m²],0.65,0.343,0.497,0.111,informativa
 h [%],radiacion [W/m²],-0.629,-0.366,-0.46,0.13,informativa
 t [°C],pr [hPa],-0.522,-0.63,-0.392,0.276,informativa
 h [%],pr [hPa],0.52,0.54,0.373,0.214,informativa
-v [m/s],radiacion [W/m²],-0.492,-0.041,-0.136,0.041,ciclo diario compartido
+v [m/s],radiacion [W/m²],-0.492,-0.041,-0.136,0.041,ciclo diurno compartido
 t [°C],nivel [cm],0.44,0.208,0.301,0.037,débil
 h [%],nivel [cm],-0.396,-0.171,-0.283,0.041,débil
-radiacion [W/m²],nivel [cm],0.396,0.108,0.191,0.002,ciclo diario compartido
-t [°C],v [m/s],-0.315,-0.104,-0.195,0.05,ciclo diario compartido
+radiacion [W/m²],nivel [cm],0.396,0.108,0.191,0.002,ciclo diurno compartido
+t [°C],v [m/s],-0.315,-0.104,-0.195,0.05,ciclo diurno compartido
 pr [hPa],nivel [cm],-0.28,-0.111,-0.195,0.038,débil
 h [%],v [m/s],0.267,0.033,0.162,0.039,débil
 h [%],lluvia 35 [mm],0.216,0.345,0.045,,informativa

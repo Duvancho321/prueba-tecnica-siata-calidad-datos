@@ -2,12 +2,12 @@ variable,modelo,n,mae,rmse,mase,cobertura,ancho
 nivel [cm],persistencia,720,1.549,2.093,0.783,,
 nivel [cm],ingenuo_estacional,720,0.951,1.351,0.481,,
 nivel [cm],ets,720,1.031,1.433,0.521,0.974,8.025
-nivel [cm],bosque,720,0.829,1.121,0.419,0.819,2.863
+nivel [cm],boosting,720,0.829,1.121,0.419,0.819,2.863
 radiacion [W/m²],persistencia,671,234.707,414.944,2.929,,
 radiacion [W/m²],ingenuo_estacional,659,78.807,158.614,0.984,,
 radiacion [W/m²],ets,684,65.793,122.658,0.821,0.98,497.127
-radiacion [W/m²],bosque,684,76.973,149.258,0.961,0.791,288.649
+radiacion [W/m²],boosting,684,76.973,149.258,0.961,0.791,288.649
 t [°C],persistencia,720,2.492,3.481,1.961,,
 t [°C],ingenuo_estacional,720,1.098,1.517,0.864,,
 t [°C],ets,720,0.965,1.353,0.76,0.981,6.71
-t [°C],bosque,720,0.896,1.231,0.705,0.707,2.787
+t [°C],boosting,720,0.896,1.231,0.705,0.707,2.787
