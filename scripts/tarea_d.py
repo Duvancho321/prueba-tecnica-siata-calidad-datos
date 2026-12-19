@@ -15,6 +15,7 @@ __changues__:
     - [2026-12-16][Claude]: Funciones movidas a relations.py.
     - [2026-12-19][Claude]: Columna bandera pasa a bandera_qc.
     - [2026-12-19][Claude]: Ciclo diario pasa a ciclo diurno.
+    - [2026-12-19][Claude]: Figura lluvia-nivel con una banda por serie.
 """
 from sys import path
 from pathlib import Path
@@ -37,7 +38,8 @@ dpi       = 150
 rezagos   = range(-4, 13)
 n_perm    = 500
 semilla   = 0
-rcParams.update({'font.size': 10, 'axes.titlesize': 10, 'axes.titleweight': 'bold', 'axes.titlelocation': 'left'})
+rcParams.update({'font.size': 10, 'axes.titlesize': 10, 'axes.titleweight': 'bold', 'axes.titlelocation': 'left',
+                 'legend.frameon': False})
 [d.mkdir(parents=True, exist_ok=True) for d in (tablas, figs)]
 
 #%% SERIES HORARIAS COMUNES (hora local)
@@ -159,21 +161,26 @@ fig.colorbar(im, cax=fig.add_subplot(gs[2]), label='ρ de Spearman [-]')
 fig.savefig(figs / 'matrices_spearman.png', dpi=dpi, bbox_inches='tight')
 
 #%% FIGURA: NIVEL ALREDEDOR DE LA LLUVIA Y RADIACIÓN → TEMPERATURA
-fig = figure(figsize=(12, 3.8))
-gs  = fig.add_gridspec(1, 2, wspace=0.25)
-ax  = fig.add_subplot(gs[0])
-[(ax.plot(c['rezago_min'] / 60, c['diferencia_cm'], color=col, marker=mk, ms=3, label=k),
-  ax.fill_between(c['rezago_min'] / 60, c['nula_p2_5'], c['nula_p97_5'], color=col, alpha=0.15, lw=0))
- for (k, c), col, mk in zip(cruz.items(), ('#0072B2', '#E69F00'), ('o', 's'))]
-ax.axhline(0, color='#999999', lw=0.8)
-ax.set(xlabel='Tiempo desde el intervalo con lluvia [h]', ylabel='Nivel con lluvia − sin lluvia [cm]',
-       title='Anomalía del nivel 803 (banda: nula 95 %)')
-ax.legend(frameon=False)
-ax.spines[['top', 'right']].set_visible(False)
-ax  = fig.add_subplot(gs[1])
-ax.plot(tr['rezago_h'], tr['spearman'], color='#D55E00', marker='s', ms=3)
-ax.axvline(0, color='#999999', lw=0.8)
-ax.set(xlabel='Rezago de la temperatura respecto a la radiación [h]', ylabel='ρ de Spearman [-]',
-       title='Radiación y temperatura, sin ciclo diurno')
-ax.spines[['top', 'right']].set_visible(False)
+# la banda es el rango de la diferencia que saldría por azar si la lluvia y el nivel no se relacionaran (95 %, lluvia
+# desplazada un número entero de días). Una curva que sale de la banda indica un efecto mayor que el esperado por azar.
+fig = figure(figsize=(16, 4))
+gs  = fig.add_gridspec(1, 3, wspace=0.2)
+axs = [fig.add_subplot(gs[0])]
+axs.append(fig.add_subplot(gs[1], sharey=axs[0]))
+axs.append(fig.add_subplot(gs[2]))
+for ax, (k, c), col, tit in zip(axs[:2], cruz.items(), ('#0072B2', '#E69F00'), ('Lluvia en la 35', 'Lluvia en la 367')):
+    ax.fill_between(c['rezago_min'] / 60, c['nula_p2_5'], c['nula_p97_5'], color='#999999', alpha=0.3, lw=0,
+                    label='Rango esperado por azar (95 %)')
+    ax.plot(c['rezago_min'] / 60, c['diferencia_cm'], color=col, marker='o', ms=3, label='Nivel con lluvia − sin lluvia')
+    ax.axhline(0, color='#999999', lw=0.8)
+    ax.set(xlabel='Tiempo desde el intervalo con lluvia [h]', title=tit)
+    ax.spines[['top', 'right']].set_visible(False)
+axs[0].set(ylabel='Nivel con lluvia − sin lluvia [cm]')
+axs[1].tick_params(labelleft=False)
+fig.legend(*axs[0].get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.36, 0.93), ncol=2)
+axs[2].plot(tr['rezago_h'], tr['spearman'], color='#D55E00', marker='s', ms=3)
+axs[2].axvline(0, color='#999999', lw=0.8)
+axs[2].set(xlabel='Rezago de la temperatura respecto a la radiación [h]', ylabel='ρ de Spearman [-]',
+           title='Radiación y temperatura, sin ciclo diurno')
+axs[2].spines[['top', 'right']].set_visible(False)
 fig.savefig(figs / 'lluvia_nivel_y_radiacion_t.png', dpi=dpi, bbox_inches='tight')

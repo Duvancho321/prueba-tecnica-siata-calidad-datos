@@ -15,11 +15,14 @@ __changues__:
     - [2026-12-19][Claude]: Evidencia de códigos de nivel y radiación.
     - [2026-12-19][Claude]: Código 2 confiable y significados publicados.
     - [2026-12-19][Claude]: Ráfaga menor que la media pasa a malo.
+    - [2026-12-19][Claude]: Figuras con leyendas y fechas legibles.
 """
 from sys import path
 from pathlib import Path
-from numpy import sin, cos, radians, linspace
-from pandas import Series, DataFrame, Timedelta, concat
+from numpy import sin, cos, radians
+from pandas import Series, DataFrame, Timedelta, Timestamp, concat
+from matplotlib.dates import DayLocator, HourLocator, DateFormatter, num2date
+from matplotlib.ticker import FuncFormatter
 from matplotlib.pyplot import figure, rcParams
 
 path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
@@ -35,7 +38,10 @@ figs      = raiz / 'outputs' / 'figuras' / 'tarea_c'
 procesado = raiz / 'data' / 'processed'
 dpi       = 150
 colores   = {0: '#999999', 1: '#E69F00', 2: '#D55E00', 9: '#000000'}
-rcParams.update({'font.size': 10, 'axes.titlesize': 10, 'axes.titleweight': 'bold', 'axes.titlelocation': 'left'})
+meses     = ('ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic')
+fmt_dia   = FuncFormatter(lambda x, _: f'{num2date(x).day}\n{meses[num2date(x).month - 1]}')
+rcParams.update({'font.size': 10, 'axes.titlesize': 10, 'axes.titleweight': 'bold', 'axes.titlelocation': 'left',
+                 'legend.frameon': False})
 [d.mkdir(parents=True, exist_ok=True) for d in (tablas, figs, procesado)]
 
 # los archivos no traen coordenadas: se usan las del piranómetro 6004 en el repositorio de datos de SIATA
@@ -318,67 +324,84 @@ publicado = {
 #%% FIGURA: NIVEL CON BANDERAS Y LLUVIA
 ventana = slice('2026-03-11', '2026-03-17')
 fn      = final[('nivel', 'nivel')].loc[ventana]
-fig     = figure(figsize=(10, 5))
+fig     = figure(figsize=(12, 5))
 gs      = fig.add_gridspec(2, 1, height_ratios=[3, 1], hspace=0.08)
 ax1     = fig.add_subplot(gs[0])
 ax2     = fig.add_subplot(gs[1], sharex=ax1)
 [ax1.scatter(fn.index[fn['bandera_qc'] == b], fn['valor'][fn['bandera_qc'] == b], s=2, color=colores[b], marker=mk, label=et)
- for b, mk, et in ((0, '.', 'bueno'), (1, 's', 'sospechoso'), (2, 'x', 'malo'))]
+ for b, mk, et in ((0, '.', 'Buenos'), (1, 's', 'Sospechosos'), (2, 'x', 'Malos'))]
 ax1.set(ylabel='Nivel [cm]', yscale='symlog', title='Nivel 803')
-ax1.legend(frameon=False, markerscale=4, loc='upper left')
+fig.legend(*ax1.get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.5, 0.92), ncol=3, markerscale=4)
 ax2.bar(lluvia_35.loc[ventana].resample('1h').sum().index, lluvia_35.loc[ventana].resample('1h').sum(), width=0.04, color='#0072B2')
 ax2.set(ylabel='Lluvia 35 [mm/h]')
+ax2.xaxis.set_major_locator(DayLocator())
+ax2.xaxis.set_major_formatter(fmt_dia)
 [a.spines[['top', 'right']].set_visible(False) for a in (ax1, ax2)]
 ax1.tick_params(labelbottom=False)
 fig.savefig(figs / 'nivel_banderas_y_lluvia.png', dpi=dpi, bbox_inches='tight')
 
-#%% FIGURA: RADIACIÓN FRENTE A COS(ZENIT) EN LAS DOS HIPÓTESIS DE HORA
-fig = figure(figsize=(10, 4.5))
-gs  = fig.add_gridspec(1, 2, wspace=0.08)
-axs = [fig.add_subplot(gs[0])]
-axs.append(fig.add_subplot(gs[1], sharex=axs[0], sharey=axs[0]))
-# las curvas usan Sa = 1361 W/m² (distancia media); la regla aplica Sa de cada día, que varía ±3 %
-mu  = Series(linspace(-1, 1, 401))
-lim = DataFrame({'posible': 1361 * 1.5 * mu.clip(lower=0) ** 1.2 + 100, 'raro': 1361 * 1.2 * mu.clip(lower=0) ** 1.2 + 50})
-for ax, cz, tit in zip(axs, (cosz, cosz_local), ('Archivo en UTC', 'Archivo en hora local')):
-    ax.scatter(cz, pir['radiacion'], s=0.3, color='#999999', alpha=0.3, rasterized=True)
-    ax.plot(mu, lim['posible'], color='#D55E00', label='Límite físicamente posible')
-    ax.plot(mu, lim['raro'], color='#E69F00', ls='--', label='Límite extremadamente raro')
-    ax.set(xlabel='cos(ángulo cenital) [-]', title=tit)
+#%% FIGURA: RADIACIÓN MEDIDA FRENTE AL LÍMITE FÍSICO EN LAS DOS HIPÓTESIS DE HORA
+# el límite físicamente posible (BSRN) sigue la posición del Sol. Si la hora del archivo se lee mal, la radiación
+# medida deja de acompañar la curva: aparece después del ocaso y con el máximo corrido varias horas.
+dia   = (pir.index >= '2026-03-10') & (pir.index < '2026-03-13')
+lim_b = limites_bsrn(cosz_local, pir.index + Timedelta(hours=5))['posible']
+hipo  = {'Archivo leído en UTC': (pir.index[dia] - Timedelta(hours=5), bsrn['posible'][dia]),
+         'Archivo leído en hora local': (pir.index[dia], lim_b[dia])}
+fig   = figure(figsize=(14, 4))
+gs    = fig.add_gridspec(1, 2, wspace=0.08)
+axs   = [fig.add_subplot(gs[0])]
+axs.append(fig.add_subplot(gs[1], sharey=axs[0]))
+for ax, (tit, (x, lim)) in zip(axs, hipo.items()):
+    ax.plot(x, pir['radiacion'][dia], color='#0072B2', lw=1, label='Radiación medida')
+    ax.plot(x, lim, color='#D55E00', lw=1, label='Límite físicamente posible (BSRN)')
+    ax.set(title=tit, xlim=(Timestamp('2026-03-10'), Timestamp('2026-03-13')))
+    ax.xaxis.set_major_locator(DayLocator())
+    ax.xaxis.set_major_formatter(fmt_dia)
     ax.spines[['top', 'right']].set_visible(False)
 axs[0].set(ylabel='Radiación global [W/m²]')
 axs[1].tick_params(labelleft=False)
-axs[0].legend(frameon=False, loc='upper left')
+fig.legend(*axs[0].get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.5, 0.93), ncol=2)
 fig.savefig(figs / 'radiacion_limites_bsrn.png', dpi=dpi, bbox_inches='tight')
 
 #%% FIGURA: PULSOS DE LLUVIA NO CONFIRMADOS
 ventana = slice('2026-02-01 18:00', '2026-02-02 04:00')
 fm      = final[('meteorologica', 'p')].loc[ventana]
-fig     = figure(figsize=(10, 5))
+fig     = figure(figsize=(12, 5))
 gs      = fig.add_gridspec(2, 1, hspace=0.08)
 ax1     = fig.add_subplot(gs[0])
 ax2     = fig.add_subplot(gs[1], sharex=ax1)
 ax1.vlines(fm.index, 0, fm['valor'], color=[colores[b] for b in fm['bandera_qc']], lw=1)
-ax1.set(ylabel='p 367 [mm/min, sin confirmar]', title='Lluvia 367 y 35')
+ax1.set(ylabel='Lluvia 367 [mm/min]', title='Lluvia de la 367 y de la 35')
+[ax1.plot([], [], color=colores[b], label=et) for b, et in ((0, 'Buenos'), (1, 'Sospechosos'), (2, 'Malos'))]
+fig.legend(*ax1.get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.5, 0.92), ncol=3)
 ax2.vlines(lluvia_35.loc[ventana].index, 0, lluvia_35.loc[ventana], color='#0072B2', lw=1)
-ax2.set(ylabel='max(p1, p2) 35 [mm/min]')
+ax2.set(ylabel='Lluvia 35 [mm/min]', xlabel='Hora local, del 1 al 2 de febrero de 2026')
+ax2.xaxis.set_major_locator(HourLocator(interval=2))
+ax2.xaxis.set_major_formatter(DateFormatter('%H:%M'))
 [a.spines[['top', 'right']].set_visible(False) for a in (ax1, ax2)]
 ax1.tick_params(labelbottom=False)
 fig.savefig(figs / 'pulsos_lluvia_no_confirmados.png', dpi=dpi, bbox_inches='tight')
 
-#%% FIGURA: PRECISIÓN Y RECALL FRENTE A CALIDAD
-fig = figure(figsize=(10, 4))
+#%% FIGURA: PRECISIÓN Y EXHAUSTIVIDAD FRENTE A CALIDAD
+nom_m = {'reglas': 'Reglas', 'stl_mad': 'STL con MAD', 'isolation_forest': 'Isolation Forest',
+         'reglas o estadísticos': 'Reglas o estadísticos'}
+nom_e = {'meteorologica': 'Meteorológica 367', 'nivel': 'Nivel 803', 'piranometro': 'Piranómetro 6004',
+         'pluviometrica': 'Pluviométrica 35'}
+fig = figure(figsize=(13, 4.2))
 gs  = fig.add_gridspec(1, 2, wspace=0.08)
 axs = [fig.add_subplot(gs[0])]
 axs.append(fig.add_subplot(gs[1], sharey=axs[0]))
 est = list(reg)
-for ax, met_ in zip(axs, ('precision', 'recall')):
+for ax, (met_, tit) in zip(axs, (('precision', 'Precisión'), ('recall', 'Exhaustividad'))):
     tab = comp.pivot(index='estacion', columns='metodo', values=met_).loc[est, list(meto)]
-    [ax.barh([i + 0.2 * j for i in range(len(est))], tab[c], height=0.2, color=co, hatch=ha, label=c)
-     for j, (c, co, ha) in enumerate(zip(tab.columns, ('#0072B2', '#E69F00', '#009E73', '#CC79A7'), ('', '//', '..', 'xx')))]
-    ax.set(xlim=(0, 1), xlabel=f'{met_.capitalize()} [-]', title=met_.capitalize())
+    [ax.barh([i + 0.2 * j for i in range(len(est))], tab[c], height=0.2, color=co, label=nom_m[c])
+     for j, (c, co) in enumerate(zip(tab.columns, ('#0072B2', '#E69F00', '#009E73', '#CC79A7')))]
+    ax.set(xlim=(0, 1), xlabel=f'{tit} [-]', title=tit)
     ax.spines[['top', 'right']].set_visible(False)
-axs[0].set_yticks([i + 0.3 for i in range(len(est))], est)
+axs[0].set_yticks([i + 0.3 for i in range(len(est))], [nom_e[e] for e in est])
 axs[1].tick_params(labelleft=False)
-axs[0].legend(frameon=False, loc='upper center', bbox_to_anchor=(1, -0.18), ncol=4)
+fig.legend(*axs[0].get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.5, 0.93), ncol=4)
+fig.text(0.5, -0.04, 'Referencia: minutos con calidad dudosa en SIATA (código distinto de 1 y 2). Precisión: de lo que marca el método, '
+         'fracción que SIATA también marca. Exhaustividad: de lo que SIATA marca, fracción que el método detecta.',
+         ha='center', fontsize=8, color='#444444')
 fig.savefig(figs / 'comparacion_con_calidad.png', dpi=dpi, bbox_inches='tight')
