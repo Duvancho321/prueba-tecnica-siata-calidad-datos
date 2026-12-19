@@ -15,6 +15,7 @@ __changues__:
     - [2026-12-19][Claude]: Ciclo diurno y boosting en los textos.
     - [2026-12-19][Claude]: Eje del nivel y intervalo final.
     - [2026-12-19][Claude]: Pronóstico del modelo recomendado.
+    - [2026-12-19][Claude]: Oportunidad como no calculable.
 """
 from pathlib import Path
 from pandas import DataFrame, Timedelta, Timestamp, read_csv, read_parquet
@@ -73,7 +74,7 @@ def salud(desde, hasta):
     t = DataFrame(filas).round(1)
     return t.assign(**{'Estado completitud': [semaforo(x, *umbral['completitud']) for x in t['Completitud [%]']],
                        'Estado validez': [semaforo(x, *umbral['validez'], False) for x in t['Validez: marcado [%]']],
-                       'Oportunidad': 'sin dato de llegada'})
+                       'Oportunidad': 'no calculable'})
 
 
 #%% DISEÑO

@@ -35,7 +35,7 @@ tabla   = lambda t, fondo, titulo: Figure(Table(header={'values': list(t.columns
 salida.mkdir(parents=True, exist_ok=True)
 s       = salud('2025-12-01', '2026-04-30 23:59')
 fondo   = [[estado_c[x] + '55' for x in s[c]] if c.startswith('Estado') else ['white'] * len(s) for c in s.columns]
-guardar(tabla(s, fondo, 'Salud de la red, 1 dic 2025 a 30 abr 2026'), 'vista_salud', h=400)
+guardar(tabla(s, fondo, 'Salud de la red, 1 dic 2025 a 30 abr 2026. Oportunidad no calculable: los archivos no traen la hora de llegada de cada dato'), 'vista_salud', h=290)
 guardar(serie('nivel', 'nivel', '2026-03-10', '2026-03-20', ['banderas']), 'vista_series_nivel')
 guardar(serie('meteorologica', 't', '2026-04-14', '2026-04-17', ['banderas', 'pronostico']), 'vista_series_pronostico')
 e       = eventos.sort_values('minutos', ascending=False).head(12)
