@@ -17,6 +17,7 @@ __changues__:
     - [2026-12-19][Claude]: Pronóstico del modelo recomendado.
     - [2026-12-19][Claude]: Oportunidad como no calculable.
     - [2026-12-19][Claude]: Eje del nivel incluye sospechosos.
+    - [2026-12-19][Claude]: Textos de la vista de rezagos.
 """
 from pathlib import Path
 from pandas import DataFrame, Timedelta, Timestamp, read_csv, read_parquet
@@ -225,7 +226,8 @@ def relaciones(forma):
     fm.update_layout(template='simple_white', title=f'Spearman, {forma}', yaxis={'autorange': 'reversed'},
                      margin={'t': 40, 'l': 10, 'r': 10, 'b': 10})
     fr  = make_subplots(rows=2, cols=1, vertical_spacing=0.22,
-                        subplot_titles=('Nivel 803 con − sin lluvia [cm] (banda: nula 95 %)', 'ρ radiación → temperatura, sin ciclo'))
+                        subplot_titles=('Nivel 803 con − sin lluvia [cm]; franja gris: diferencia que daría el azar (95 %)',
+                                        'ρ radiación → temperatura, sin ciclo diurno'))
     for (s, g), c in zip(resp.groupby('serie'), ('#0072B2', '#E69F00')):
         h = g['rezago_min'] / 60
         fr.add_trace(Scatter(x=list(h) + list(h[::-1]), y=list(g['nula_p97_5']) + list(g['nula_p2_5'][::-1]), fill='toself',
@@ -234,7 +236,7 @@ def relaciones(forma):
     fr.add_trace(Scatter(x=rad_t['rezago_h'], y=rad_t['spearman'], name='radiación → t', line={'color': '#D55E00'}, showlegend=False), row=2, col=1)
     fr.update_xaxes(title_text='rezago [h]')
     fr.update_layout(template='simple_white', margin={'t': 40, 'l': 40, 'r': 10, 'b': 10},
-                     legend={'x': 1, 'xanchor': 'right', 'y': 1, 'title': {'text': 'pluviómetro'}})
+                     legend={'x': 1, 'xanchor': 'right', 'y': 1, 'title': {'text': 'lluvia en'}})
     return fm, fr
 
 
