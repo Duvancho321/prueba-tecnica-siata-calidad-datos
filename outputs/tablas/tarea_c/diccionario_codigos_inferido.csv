@@ -5,7 +5,7 @@ meteorologica,1567.0,72,"vv, vv_max y dv en 0 por bloques de hasta 49 min, de ta
 nivel,2.0,42,29 bloques cortos,sin interpretación con estos datos,baja,0.0
 nivel,151.0,7955,"saltos a 150-344 cm sin lluvia previa, bloques de horas",salto o lectura espuria del sensor,alta,0.594
 nivel,251.0,394,2 bloques largos en diciembre con valores > 150 cm,variante de 151 (salto o lectura espuria),media,1.0
-nivel,1502.0,14333,miles de bloques cortos con valores típicos,sin interpretación con estos datos,baja,0.092
+nivel,1502.0,14333,bloques cortos con más variación minuto a minuto que el código 1; con lluvia previa en menos minutos que el código 1 (evidencia_codigo_1502_nivel.csv),oscilación de corto plazo del nivel no asociada a lluvia,media,0.092
 nivel,1504.0,2987,valores negativos de madrugada en diciembre,nivel bajo el cero de referencia,alta,1.0
 nivel,2502.0,565,bloques en diciembre,sin interpretación con estos datos,baja,0.0
 piranometro,1582.0,977,valores bajos al amanecer y al atardecer,radiación con Sol bajo (crepúsculo),media,0.0

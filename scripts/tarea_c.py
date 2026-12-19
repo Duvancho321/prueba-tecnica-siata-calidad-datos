@@ -12,6 +12,7 @@ __status__: "Developer"
 __changues__:
     - [2026-12-16][Claude]: Primera versión de la Tarea C.
     - [2026-12-19][Claude]: Columna bandera pasa a bandera_qc.
+    - [2026-12-19][Claude]: Evidencia del código 1502 del nivel.
 """
 from sys import path
 from pathlib import Path
@@ -223,6 +224,20 @@ evts.to_csv(tablas / 'eventos_clasificados.csv', index=False)
 [concat({v: f for (s, v), f in final.items() if s == e}, axis=1).to_parquet(procesado / f'banderas_{e}.parquet')
  for e in reg]
 
+#%% EVIDENCIA DEL CÓDIGO 1502 DEL NIVEL (C5)
+# contraste del 1502 con los minutos de código 1: variación minuto a minuto, nivel y lluvia en las 3 h previas
+niv  = reg['nivel']
+dif  = niv['nivel'].diff().abs()
+(DataFrame({
+    'codigo_calidad': [1, 1502],
+    'minutos': [int((niv['calidad'] == c).sum()) for c in (1, 1502)],
+    'nivel_mediana_cm': [niv['nivel'][niv['calidad'] == c].median() for c in (1, 1502)],
+    'dif_minuto_mediana_cm': [dif[niv['calidad'] == c].median() for c in (1, 1502)],
+    'pct_dif_mayor_0_5_cm': [100 * (dif[niv['calidad'] == c] > 0.5).mean() for c in (1, 1502)],
+    'pct_con_lluvia_previa_3h': [100 * (previa_3h.reindex(niv.index)[niv['calidad'] == c] > 0).mean() for c in (1, 1502)]})
+    .round(2)
+    .to_csv(tablas / 'evidencia_codigo_1502_nivel.csv', index=False))
+
 #%% DICCIONARIO INFERIDO DE CÓDIGOS DE CALIDAD (C5)
 # interpretación inferida de la estructura temporal, los valores y la comparación con las reglas;
 # no hay documentación oficial de estos códigos y debe validarse con el equipo de SIATA.
@@ -233,7 +248,7 @@ interpretacion = {
     ('nivel', 2): ('29 bloques cortos', 'sin interpretación con estos datos', 'baja'),
     ('nivel', 151): ('saltos a 150-344 cm sin lluvia previa, bloques de horas', 'salto o lectura espuria del sensor', 'alta'),
     ('nivel', 251): ('2 bloques largos en diciembre con valores > 150 cm', 'variante de 151 (salto o lectura espuria)', 'media'),
-    ('nivel', 1502): ('miles de bloques cortos con valores típicos', 'sin interpretación con estos datos', 'baja'),
+    ('nivel', 1502): ('bloques cortos con más variación minuto a minuto que el código 1; con lluvia previa en menos minutos que el código 1 (evidencia_codigo_1502_nivel.csv)', 'oscilación de corto plazo del nivel no asociada a lluvia', 'media'),
     ('nivel', 1504): ('valores negativos de madrugada en diciembre', 'nivel bajo el cero de referencia', 'alta'),
     ('nivel', 2502): ('bloques en diciembre', 'sin interpretación con estos datos', 'baja'),
     ('piranometro', 1582): ('valores bajos al amanecer y al atardecer', 'radiación con Sol bajo (crepúsculo)', 'media'),
