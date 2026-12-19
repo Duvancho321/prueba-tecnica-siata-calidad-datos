@@ -85,7 +85,7 @@ La sincronización va de on-premise a nube: cada partición nueva se sube con ve
 **Respuesta**
 
 - **Ramas:** una rama principal protegida y ramas cortas por tarea que se integran por solicitud de cambio. Para cinco personas esto es más simple que mantener ramas de desarrollo y de entrega separadas.
-- **Commits:** la convención Conventional Commits (feat, fix, docs, test), que deja un historial legible y permite generar el registro de cambios.
+- **Commits:** la convención Conventional Commits (feat, fix, docs, test), que deja un historial legible y permite generar el registro de cambios. Este repositorio, mantenido por una sola persona, usa mensajes descriptivos por tarea; en un equipo de cinco se adoptaría Conventional Commits.
 - **Revisión:** toda solicitud de cambio necesita una aprobación; si cambia una regla de calidad, dos, y una de ellas de quien conoce la red.
 - **Pruebas automáticas:** en cada solicitud corren el linter y las pruebas unitarias, más una prueba de regresión que aplica las reglas a un conjunto de referencia con banderas conocidas y falla si alguna bandera cambia sin explicación.
 - **Versiones del algoritmo:** versión semántica con etiquetas en Git. Cambia la versión mayor si cambia el significado de una bandera, la menor si se agrega una regla y el parche si se corrige un error. Cada dato validado guarda la versión que lo marcó.
