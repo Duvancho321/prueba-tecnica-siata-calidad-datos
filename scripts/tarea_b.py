@@ -194,6 +194,10 @@ pron = concat(pron, ignore_index=True)
 cols = [f'{m}{c}' for m in ('ets', 'sarima', 'boosting', 'rf', 'arima_anom', 'boosting_anom', 'rf_anom')
         for c in ('', '_inf', '_sup')] + ['en', 'en_anom']
 pron.loc[pron['variable'] == 'radiacion [W/m²]', cols] = pron.loc[pron['variable'] == 'radiacion [W/m²]', cols].clip(lower=0)
+# de noche la radiación es cero: en las horas cuyo ciclo medio es nulo, la estrategia de anomalías devolvería un
+# intervalo de cientos de W/m² sin sentido físico, así que se fija en cero
+noche = (pron['variable'] == 'radiacion [W/m²]') & (ciclo['radiacion [W/m²]'].reindex(pron['fecha']).to_numpy() <= 1)
+pron.loc[noche, [c for c in cols if 'anom' in c]] = 0
 # CQR por serie y horizonte con orígenes previos. Los 7 primeros
 # orígenes no tienen con qué calibrar, por eso la cobertura se compara en los orígenes 8 a 30.
 cqr  = [conformal(g['real'], g['boosting_inf'], g['boosting_sup'], g['origen'], nivel_pi)
@@ -293,7 +297,7 @@ cob = DataFrame([{'variable': k, 'modelo': m, 'h': h,
     .round(3)
     .to_csv(tablas / 'cobertura_conformal.csv', index=False))
 cob.round(3).to_csv(tablas / 'cobertura_por_horizonte.csv', index=False)
-fig = figure(figsize=(18, 4))
+fig = figure(figsize=(20, 3.6))
 gs  = fig.add_gridspec(1, 4, wspace=0.25)
 axs = [fig.add_subplot(gs[0])]
 axs += [fig.add_subplot(gs[j], sharey=axs[0]) for j in (1, 2)]
