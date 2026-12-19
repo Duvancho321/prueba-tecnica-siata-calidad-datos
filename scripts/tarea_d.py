@@ -13,6 +13,7 @@ __status__: "Developer"
 __changues__:
     - [2026-12-16][Claude]: Primera versión de la Tarea D.
     - [2026-12-16][Claude]: Funciones movidas a relations.py.
+    - [2026-12-19][Claude]: Columna bandera pasa a bandera_qc.
 """
 from sys import path
 from pathlib import Path
@@ -44,19 +45,19 @@ met  = ban['meteorologica']
 pirl = ban['piranometro'].set_axis(ban['piranometro'].index - Timedelta(hours=5))
 # el viento es circular: se promedian componentes u, v (de dónde sopla, convención meteorológica)
 ang  = radians(met['dv']['valor'])
-b_uv = met[[('vv', 'bandera'), ('dv', 'bandera')]].max(axis=1)
+b_uv = met[[('vv', 'bandera_qc'), ('dv', 'bandera_qc')]].max(axis=1)
 # nivel solo con bandera 0: el episodio del 14-16 de marzo (meseta de ~22 cm sin lluvia, calidad 151
 # y sospechoso en la Tarea C) dominaría cualquier relación con la lluvia
-b_n  = ban['nivel']['nivel']['bandera'].replace(1, 2)
+b_n  = ban['nivel']['nivel']['bandera_qc'].replace(1, 2)
 x    = DataFrame({
-    't [°C]': horaria(met['t']['valor'], met['t']['bandera']),
-    'h [%]': horaria(met['h']['valor'], met['h']['bandera']),
-    'pr [hPa]': horaria(met['pr']['valor'], met['pr']['bandera']),
+    't [°C]': horaria(met['t']['valor'], met['t']['bandera_qc']),
+    'h [%]': horaria(met['h']['valor'], met['h']['bandera_qc']),
+    'pr [hPa]': horaria(met['pr']['valor'], met['pr']['bandera_qc']),
     'u [m/s]': horaria(-met['vv']['valor'] * sin(ang), b_uv),
     'v [m/s]': horaria(-met['vv']['valor'] * cos(ang), b_uv),
-    'radiacion [W/m²]': horaria(pirl['radiacion']['valor'], pirl['radiacion']['bandera']),
-    'lluvia 367 [mm]': horaria(met['p']['valor'], met['p']['bandera'], 'sum'),
-    'lluvia 35 [mm]': concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]['bandera'], 'sum')
+    'radiacion [W/m²]': horaria(pirl['radiacion']['valor'], pirl['radiacion']['bandera_qc']),
+    'lluvia 367 [mm]': horaria(met['p']['valor'], met['p']['bandera_qc'], 'sum'),
+    'lluvia 35 [mm]': concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]['bandera_qc'], 'sum')
                               for c in ('p1', 'p2')], axis=1).max(axis=1, skipna=False),
     'nivel [cm]': horaria(ban['nivel']['nivel']['valor'], b_n)})
 x    = x.loc[x['t [°C]'].index[0]:x['t [°C]'].index[-1]]
@@ -93,8 +94,8 @@ tabla['lectura'] = ['ciclo diario compartido' if abs(o) >= 0.3 and abs(d) < 0.15
 
 #%% LLUVIA ENTRE ESTACIONES SEGÚN LA RESOLUCIÓN (D2)
 # la 367 y la 35 miden la misma variable con equipos distintos: su acuerdo depende de la ventana
-p367 = horaria(met['p']['valor'], met['p']['bandera'], 'sum', 8, '10min')
-p35  = concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]['bandera'], 'sum', 8, '10min')
+p367 = horaria(met['p']['valor'], met['p']['bandera_qc'], 'sum', 8, '10min')
+p35  = concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]['bandera_qc'], 'sum', 8, '10min')
                for c in ('p1', 'p2')], axis=1).max(axis=1, skipna=False)
 (DataFrame([{'resolucion': r,
              'pearson': p367.resample(r).sum(min_count=n).corr(p35.resample(r).sum(min_count=n)),
@@ -112,9 +113,9 @@ p35  = concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]
 # la tarde y el nivel baja en la noche, con o sin lluvia.
 niv30 = horaria(ban['nivel']['nivel']['valor'], b_n, 'mean', 22, '30min')
 an30  = sin_ciclo(niv30)
-llu30 = {'lluvia 35': concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]['bandera'], 'sum', 22,
+llu30 = {'lluvia 35': concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]['bandera_qc'], 'sum', 22,
                                       '30min') for c in ('p1', 'p2')], axis=1).max(axis=1, skipna=False),
-         'lluvia 367': horaria(met['p']['valor'], met['p']['bandera'], 'sum', 22, '30min')}
+         'lluvia 367': horaria(met['p']['valor'], met['p']['bandera_qc'], 'sum', 22, '30min')}
 rng   = default_rng(semilla)
 dias  = rng.integers(3, len(an30) // 48 - 3, n_perm)
 cruz  = {}

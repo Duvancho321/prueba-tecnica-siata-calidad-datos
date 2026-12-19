@@ -11,6 +11,7 @@ __version__: "0.0.1"
 __status__: "Developer"
 __changues__:
     - [2026-12-16][Claude]: Primera versión de la Tarea C.
+    - [2026-12-19][Claude]: Columna bandera pasa a bandera_qc.
 """
 from sys import path
 from pathlib import Path
@@ -141,7 +142,7 @@ bos = {e: bosque(x) for e, x in x_if.items()}
 # etiqueta débil: calidad distinta de 1. Se compara por minuto y por estación, porque calidad es
 # una sola columna para todas las variables de la estación.
 etiq = {e: r['calidad'].notna() & (r['calidad'] != 1) for e, r in reg.items()}
-regl = {e: concat([f['bandera'].isin([1, 2]) for (s, _), f in flag.items() if s == e], axis=1).any(axis=1)
+regl = {e: concat([f['bandera_qc'].isin([1, 2]) for (s, _), f in flag.items() if s == e], axis=1).any(axis=1)
         for e in reg}
 stle = {e: concat([m for (s, _), m in stl.items() if s == e] or [Series(False, index=reg[e].index)], axis=1).any(axis=1)
         for e in reg}
@@ -176,13 +177,13 @@ fisico = {'nivel': previa_3h >= 5, 'meteorologica': cerca_1h > 0,
 final  = {}
 for (e, v), f in flag.items():
     modelo  = (stl.get((e, v), Series(False, index=f.index)) | bos[e]) & base[(e, v)].notna()
-    solo_m  = modelo & (f['bandera'] == 0)
+    solo_m  = modelo & (f['bandera_qc'] == 0)
     respal  = solo_m & fisico[e].reindex(f.index, fill_value=False)
     final[(e, v)] = f.assign(
         valor=base[(e, v)],
         calidad=reg[e]['calidad'],
         estadistico=modelo,
-        bandera=f['bandera'].mask(solo_m & ~respal, sospechoso),
+        bandera_qc=f['bandera_qc'].mask(solo_m & ~respal, sospechoso),
         motivo=f['motivo'].mask(solo_m & ~respal, 'anomalía estadística sin causa asignada')
             .mask(respal, 'extremo con respaldo físico'))
 
@@ -200,7 +201,7 @@ for (e, v), f in final.items():
     evts.append(ev.assign(
         estacion=e, variable=v,
         motivo=[f['motivo'].loc[a:b].mode().iloc[0] for a, b in zip(ev['inicio'], ev['fin'])],
-        bandera_max=[int(f['bandera'].loc[a:b].max()) for a, b in zip(ev['inicio'], ev['fin'])],
+        bandera_max=[int(f['bandera_qc'].loc[a:b].max()) for a, b in zip(ev['inicio'], ev['fin'])],
         codigo_calidad=[f['calidad'].loc[a:b].mode().iloc[0] if f['calidad'].loc[a:b].notna().any() else None
                         for a, b in zip(ev['inicio'], ev['fin'])],
         lluvia_previa_3h=previa_3h.reindex(ev['inicio']).round(3).to_numpy() if e != 'piranometro' else None))
@@ -211,7 +212,7 @@ evts.to_csv(tablas / 'eventos_clasificados.csv', index=False)
     .agg(eventos=('minutos', 'size'), minutos=('minutos', 'sum'))
     .reset_index()
     .to_csv(tablas / 'resumen_categorias.csv', index=False))
-(concat([f['bandera'].value_counts().rename('minutos').reset_index().assign(estacion=e, variable=v)
+(concat([f['bandera_qc'].value_counts().rename('minutos').reset_index().assign(estacion=e, variable=v)
          for (e, v), f in final.items()])
     .assign(pct=lambda d: (100 * d['minutos'] / d.groupby(['estacion', 'variable'])['minutos'].transform('sum')).round(3))
     .to_csv(tablas / 'resumen_banderas.csv', index=False))
@@ -260,7 +261,7 @@ fig     = figure(figsize=(10, 5))
 gs      = fig.add_gridspec(2, 1, height_ratios=[3, 1], hspace=0.08)
 ax1     = fig.add_subplot(gs[0])
 ax2     = fig.add_subplot(gs[1], sharex=ax1)
-[ax1.scatter(fn.index[fn['bandera'] == b], fn['valor'][fn['bandera'] == b], s=2, color=colores[b], marker=mk, label=et)
+[ax1.scatter(fn.index[fn['bandera_qc'] == b], fn['valor'][fn['bandera_qc'] == b], s=2, color=colores[b], marker=mk, label=et)
  for b, mk, et in ((0, '.', 'bueno'), (1, 's', 'sospechoso'), (2, 'x', 'malo'))]
 ax1.set(ylabel='Nivel [cm]', yscale='symlog', title='Nivel 803')
 ax1.legend(frameon=False, markerscale=4, loc='upper left')
@@ -296,7 +297,7 @@ fig     = figure(figsize=(10, 5))
 gs      = fig.add_gridspec(2, 1, hspace=0.08)
 ax1     = fig.add_subplot(gs[0])
 ax2     = fig.add_subplot(gs[1], sharex=ax1)
-ax1.vlines(fm.index, 0, fm['valor'], color=[colores[b] for b in fm['bandera']], lw=1)
+ax1.vlines(fm.index, 0, fm['valor'], color=[colores[b] for b in fm['bandera_qc']], lw=1)
 ax1.set(ylabel='p 367 [mm/min, sin confirmar]', title='Lluvia 367 y 35')
 ax2.vlines(lluvia_35.loc[ventana].index, 0, lluvia_35.loc[ventana], color='#0072B2', lw=1)
 ax2.set(ylabel='max(p1, p2) 35 [mm/min]')

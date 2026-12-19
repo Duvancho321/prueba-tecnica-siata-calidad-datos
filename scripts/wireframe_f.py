@@ -17,7 +17,7 @@ gris   = '#999999'
 vistas = {
     '1 · Salud de la red': [((0.03, 0.70, 0.94, 0.12), 'Periodo [selector de fechas] · Estación [todas]'),
                             ((0.03, 0.08, 0.94, 0.58), 'Tabla estación × indicador\ncompletitud · oportunidad · validez\n'
-                                                       'semáforo con texto (Bien / Atención / Crítico)\ny meta en cada celda')],
+                                                       'semáforo con texto (Aceptable / Alerta / Crítico)\ny meta en cada celda')],
     '2 · Series': [((0.03, 0.70, 0.94, 0.12), 'Estación · Variable · Fechas · Capas'),
                    ((0.03, 0.08, 0.94, 0.58), 'Serie (WebGL, agregada según el zoom)\nhuecos sombreados · sospechoso ▲ · malo ✕\n'
                                               'pronóstico y banda P10-P90\nlluvia en barras · dirección del viento en puntos 0-360°')],

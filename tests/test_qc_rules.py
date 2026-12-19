@@ -44,7 +44,7 @@ def test_banderas_toma_el_nivel_mas_alto_y_marca_faltante():
     s = Series([1.0, 2.0, nan, 4.0, 5.0, 6.0], index=idx)
     r = {'a': (s > 3, sospechoso), 'b': (s > 4, malo)}
     f = banderas(s, r)
-    assert f['bandera'].tolist() == [0, 0, 9, 1, 2, 2]
+    assert f['bandera_qc'].tolist() == [0, 0, 9, 1, 2, 2]
     assert f['motivo'].tolist() == ['', '', 'faltante', 'a', 'a; b', 'a; b']
 
 

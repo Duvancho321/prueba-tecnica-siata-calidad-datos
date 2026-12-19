@@ -10,6 +10,8 @@ __version__: "0.0.1"
 __status__: "Developer"
 __changues__:
     - [2026-12-16][Claude]: Primera versión del tablero.
+    - [2026-12-19][Claude]: Estados Aceptable, Alerta y Crítico.
+    - [2026-12-19][Claude]: Columna bandera pasa a bandera_qc.
 """
 from pathlib import Path
 from pandas import DataFrame, Timedelta, Timestamp, read_csv, read_parquet
@@ -25,7 +27,7 @@ inicio    = '2025-12-01'
 fin       = '2026-04-30'
 # Okabe-Ito: se distingue con daltonismo; cada estado lleva además forma o texto
 color     = {'serie': '#0072B2', 'sospechoso': '#E69F00', 'malo': '#D55E00', 'pronostico': '#009E73', 'gris': '#999999'}
-estado_c  = {'Bien': '#009E73', 'Atención': '#E69F00', 'Crítico': '#D55E00', 'Sin dato': '#999999'}
+estado_c  = {'Aceptable': '#009E73', 'Alerta': '#E69F00', 'Crítico': '#D55E00', 'Sin dato': '#999999'}
 unidades  = {'t': '°C', 'h': '%', 'pr': 'hPa', 'vv': 'm/s', 'dv': '°', 'p': 'mm', 'nivel': 'cm', 'radiacion': 'W/m²',
              'p1': 'mm', 'p2': 'mm'}
 nombres   = {'meteorologica': 'Meteorológica 367', 'nivel': 'Nivel 803', 'piranometro': 'Piranómetro 6004',
@@ -54,8 +56,8 @@ def semaforo(valor, bien, critico, mayor_es_mejor=True):
     """Texto del estado; el color sale del texto para que nunca dependa solo del color."""
     if valor != valor:
         return 'Sin dato'
-    return (('Bien' if valor >= bien else 'Atención' if valor >= critico else 'Crítico') if mayor_es_mejor else
-            ('Bien' if valor <= bien else 'Atención' if valor <= critico else 'Crítico'))
+    return (('Aceptable' if valor >= bien else 'Alerta' if valor >= critico else 'Crítico') if mayor_es_mejor else
+            ('Aceptable' if valor <= bien else 'Alerta' if valor <= critico else 'Crítico'))
 
 
 def salud(desde, hasta):
@@ -64,7 +66,7 @@ def salud(desde, hasta):
               'Completitud [%]': 100 * (b != 9).mean(),
               'Validez: marcado [%]': 100 * b.isin([1, 2]).sum() / max((b != 9).sum(), 1)}
              for e, df in ban.items() for v in df.columns.get_level_values(0).unique()
-             for b in [df[v]['bandera'].loc[desde:hasta]]]
+             for b in [df[v]['bandera_qc'].loc[desde:hasta]]]
     t = DataFrame(filas).round(1)
     return t.assign(**{'Estado completitud': [semaforo(x, *umbral['completitud']) for x in t['Completitud [%]']],
                        'Estado validez': [semaforo(x, *umbral['validez'], False) for x in t['Validez: marcado [%]']],
@@ -81,8 +83,8 @@ pestanas = dcc.Tabs(id='pestanas', value='salud', children=[
         html.Div([html.Label('Periodo '), filtro_fechas('fechas_salud')], style={'margin': '12px 0'}),
         dash_table.DataTable(id='tabla_salud', style_data_conditional=estilo_celda, sort_action='native',
                              style_cell={'fontFamily': 'sans-serif', 'fontSize': 13, 'padding': '4px'}),
-        html.P('Completitud: Bien ≥ 75 %, Atención 55-75 %, Crítico < 55 % (meta 90 %). Validez: % de minutos con '
-               'bandera sospechoso o malo; Bien ≤ 2 %, Atención 2-10 %, Crítico > 10 %.',
+        html.P('Completitud: Aceptable ≥ 75 %, Alerta 55-75 %, Crítico < 55 % (meta 90 %). Validez: % de minutos con '
+               'bandera sospechoso o malo; Aceptable ≤ 2 %, Alerta 2-10 %, Crítico > 10 %.',
                style={'fontSize': 12, 'color': '#555'})]),
     dcc.Tab(label='2 · Series', value='series', children=[
         html.Div([dcc.Dropdown(id='estacion', options=[{'label': n, 'value': e} for e, n in nombres.items()],
@@ -167,9 +169,9 @@ def serie(estacion, variable, desde, hasta, capas):
     # agregación según la ventana: más de 3 días a 10 min y más de 20 días a 1 h, para que el navegador
     # dibuje miles de puntos y no cientos de miles; la lluvia se suma y lo demás se promedia
     paso  = '1min' if len(d) <= 4320 else '10min' if len(d) <= 28800 else '1h'
-    util  = d['valor'].where(d['bandera'].isin([0, 1]))
+    util  = d['valor'].where(d['bandera_qc'].isin([0, 1]))
     agg   = util.resample(paso).sum(min_count=1) if variable in lluvias else util.resample(paso).mean()
-    tira  = d['bandera'].resample(paso).max()
+    tira  = d['bandera_qc'].resample(paso).max()
     fig   = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.9, 0.1], vertical_spacing=0.03)
     traza = (Bar(x=agg.index, y=agg, name=f'{variable} ({paso})', marker_color=color['serie']) if variable in lluvias else
              Scattergl(x=agg.index, y=agg, mode='markers', marker={'size': 3, 'color': color['serie']}, name=variable)
@@ -179,7 +181,7 @@ def serie(estacion, variable, desde, hasta, capas):
     if 'banderas' in capas:
         [fig.add_trace(Scattergl(x=m.index, y=m['valor'], mode='markers', name=n,
                                  marker={'symbol': s, 'size': 6, 'color': color[n]}), row=1, col=1)
-         for n, s, b in (('sospechoso', 'triangle-up', 1), ('malo', 'x', 2)) for m in [d[d['bandera'] == b].iloc[::max(1, len(d) // 20000)]]]
+         for n, s, b in (('sospechoso', 'triangle-up', 1), ('malo', 'x', 2)) for m in [d[d['bandera_qc'] == b].iloc[::max(1, len(d) // 20000)]]]
     if 'pronostico' in capas and (estacion, variable) in pron_var:
         p = pron[(pron['variable'] == pron_var[(estacion, variable)]) & pron['fecha'].between(agg.index.min(), agg.index.max())]
         for o, g in p.groupby('origen'):

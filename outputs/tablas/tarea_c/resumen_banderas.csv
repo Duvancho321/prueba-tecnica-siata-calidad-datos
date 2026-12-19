@@ -1,4 +1,4 @@
-bandera,minutos,estacion,variable,pct
+bandera_qc,minutos,estacion,variable,pct
 0,210121,meteorologica,t,96.634
 1,7276,meteorologica,t,3.346
 9,43,meteorologica,t,0.02

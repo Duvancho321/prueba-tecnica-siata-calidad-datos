@@ -11,6 +11,7 @@ __version__: "0.0.1"
 __status__: "Developer"
 __changues__:
     - [2026-12-16][Claude]: Primera versión de la Tarea B.
+    - [2026-12-19][Claude]: Figuras legibles y columna bandera_qc.
 """
 from sys import path
 from pathlib import Path
@@ -58,15 +59,15 @@ fmt_dia   = FuncFormatter(lambda x, _: f'{num2date(x).day}\n{meses[num2date(x).m
 ban  = {e: read_parquet(procesado / f'banderas_{e}.parquet') for e in ('meteorologica', 'nivel', 'piranometro', 'pluviometrica')}
 pirl = ban['piranometro'].set_axis(ban['piranometro'].index - Timedelta(hours=5))
 y    = {
-    't [°C]': horaria(ban['meteorologica']['t']['valor'], ban['meteorologica']['t']['bandera']),
-    'nivel [cm]': horaria(ban['nivel']['nivel']['valor'], ban['nivel']['nivel']['bandera']),
-    'radiacion [W/m²]': horaria(pirl['radiacion']['valor'], pirl['radiacion']['bandera']),
+    't [°C]': horaria(ban['meteorologica']['t']['valor'], ban['meteorologica']['t']['bandera_qc']),
+    'nivel [cm]': horaria(ban['nivel']['nivel']['valor'], ban['nivel']['nivel']['bandera_qc']),
+    'radiacion [W/m²]': horaria(pirl['radiacion']['valor'], pirl['radiacion']['bandera_qc']),
 }
-lluvia_35  = concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]['bandera'], 'sum')
+lluvia_35  = concat([horaria(ban['pluviometrica'][c]['valor'], ban['pluviometrica'][c]['bandera_qc'], 'sum')
                      for c in ('p1', 'p2')], axis=1).max(axis=1, skipna=False)
-lluvia_367 = horaria(ban['meteorologica']['p']['valor'], ban['meteorologica']['p']['bandera'], 'sum')
-h_met      = horaria(ban['meteorologica']['h']['valor'], ban['meteorologica']['h']['bandera'])
-pr_met     = horaria(ban['meteorologica']['pr']['valor'], ban['meteorologica']['pr']['bandera'])
+lluvia_367 = horaria(ban['meteorologica']['p']['valor'], ban['meteorologica']['p']['bandera_qc'], 'sum')
+h_met      = horaria(ban['meteorologica']['h']['valor'], ban['meteorologica']['h']['bandera_qc'])
+pr_met     = horaria(ban['meteorologica']['pr']['valor'], ban['meteorologica']['pr']['bandera_qc'])
 # malla horaria común en hora local: la radiación queda sin dato en sus 5 primeras horas
 indice     = y['t [°C]'].index
 y          = {k: s.reindex(indice) for k, s in y.items()}

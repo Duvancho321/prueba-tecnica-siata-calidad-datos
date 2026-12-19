@@ -3,8 +3,9 @@
 Cada regla recibe series en la malla regular de 1 min (salida de io.regularizar) y devuelve una
 máscara booleana del mismo índice. Un NaN nunca dispara una regla: el faltante se marca aparte.
 
-Esquema de banderas: 0 bueno, 1 sospechoso, 2 malo, 9 faltante. Un dato sospechoso se conserva y se
-muestra; solo el malo se excluye de los cálculos posteriores.
+Esquema de banderas propio (columna `bandera_qc`): 0 bueno, 1 sospechoso, 2 malo, 9 faltante. No equivale a
+la columna `calidad` de SIATA, donde 1 es dato bueno. Un dato sospechoso se conserva y se muestra; solo el
+malo se excluye de los cálculos posteriores.
 """
 from numpy import cos, sin, pi, radians, where
 from pandas import Series, DataFrame
@@ -77,7 +78,7 @@ def banderas(serie, reglas):
     marcas = DataFrame({n: m.fillna(False).astype(bool) for n, (m, _) in reglas.items()}, index=serie.index)
     nivel  = DataFrame({n: where(marcas[n], v, bueno) for n, (_, v) in reglas.items()}, index=serie.index)
     return DataFrame({
-        'bandera': nivel.max(axis=1).where(serie.notna(), faltante).astype(int),
+        'bandera_qc': nivel.max(axis=1).where(serie.notna(), faltante).astype(int),
         'motivo': (DataFrame(where(marcas, marcas.columns + '; ', ''), index=serie.index)
             .sum(axis=1)
             .str.rstrip('; ')
