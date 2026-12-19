@@ -151,7 +151,7 @@ pron = concat(pron, ignore_index=True)
 # la radiación no puede ser negativa: se recorta el pronóstico, no el dato
 pron.loc[pron['variable'] == 'radiacion [W/m²]', ['ets', 'ets_inf', 'ets_sup', 'boosting', 'boosting_inf', 'boosting_sup']] = (
     pron.loc[pron['variable'] == 'radiacion [W/m²]', ['ets', 'ets_inf', 'ets_sup', 'boosting', 'boosting_inf', 'boosting_sup']].clip(lower=0))
-# propuesta pendiente de revisión: CQR por serie y horizonte con orígenes previos. Los 7 primeros
+# CQR por serie y horizonte con orígenes previos. Los 7 primeros
 # orígenes no tienen con qué calibrar, por eso la cobertura se compara en los orígenes 8 a 30.
 cqr  = [conformal(g['real'], g['boosting_inf'], g['boosting_sup'], g['origen'], nivel_pi)
         for _, g in pron.groupby(['variable', 'h'])]

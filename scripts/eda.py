@@ -29,7 +29,7 @@ dpi    = 150
 rcParams.update({'font.size': 10, 'axes.titlesize': 10, 'axes.titleweight': 'bold', 'axes.titlelocation': 'left'})
 [d.mkdir(parents=True, exist_ok=True) for d in (tablas, figs)]
 
-# rangos plausibles para Medellín (~1500 m s. n. m.); supuestos documentados en docs/diccionario_variables.md
+# rangos plausibles para Medellín (~1500 m s. n. m.); supuestos documentados en outputs/tablas/tarea_a/diccionario_variables.csv
 reglas = {
     'meteorologica': {
         'h fuera de [0, 100] %': 'h < 0 or h > 100',
