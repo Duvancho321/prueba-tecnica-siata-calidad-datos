@@ -14,7 +14,7 @@ de datos sino la confiabilidad de algunas mediciones.
 
 ### Hallazgos, de mayor a menor importancia
 
-1. **El sensor de nivel 803 necesita revisión.** El 16,4 % de sus minutos quedó marcado como sospechoso o malo. Hay
+1. **El sensor de nivel 803 necesita revisión.** El 9,2 % de sus minutos quedó marcado como sospechoso o malo. Hay
    saltos a 150-344 cm en días sin lluvia, que SIATA ya marcó con el código 151, y del 14 al 16 de marzo el nivel subió
    unos 22 cm sin lluvia en la 35 ni en la 367. Un dato así puede disparar una alerta falsa o tapar una real.
 2. **La lluvia de la 367 y la de la 35 no coinciden en cantidad, aunque comparten sitio.** Coinciden en qué días llueve
@@ -26,7 +26,7 @@ de datos sino la confiabilidad de algunas mediciones.
 4. **Los archivos no traen diccionario de la columna de calidad, pero las guías de SIATA lo publican.** De 17
    interpretaciones inferidas de los datos, 12 coincidieron con la guía, 2 las complementó y 2 se corrigieron: el
    código 2 es un dato confiable, no dudoso. La guía no describe las reglas que asignan los códigos, así que no se sabe
-   por qué las reglas de la Tarea C encuentran solo el 36 % de los minutos marcados por SIATA en el nivel.
+   por qué las reglas de la Tarea C encuentran solo el 48 % de los minutos marcados por SIATA en el nivel.
 5. **No se puede medir si los datos llegan a tiempo.** Los archivos no traen la hora de llegada al servidor.
 
 <img src="outputs/figuras/tarea_f/vista_series_nivel.png" alt="Nivel 803 con sus banderas" width="480">
@@ -36,9 +36,8 @@ de datos sino la confiabilidad de algunas mediciones.
 Se probaron pronósticos de 1 a 24 horas, entrenando sólo con datos anteriores al momento del pronóstico, y se
 compararon con la regla más simple: suponer que cada hora será igual a la misma hora del día anterior.
 
-- **Temperatura, nivel y radiación:** restando el ciclo diurno medio antes de modelar, el modelo recomendado comete
-  entre un 15 % y un 19 % menos error que esa regla. La mejora es moderada porque el ciclo diurno ya explica casi toda
-  la variación.
+- **Temperatura, nivel y radiación:** el modelo recomendado de cada variable comete entre un 19 % y un 22 % menos error
+  que esa regla. La mejora es moderada porque el ciclo diurno ya explica casi toda la variación.
 - **Lluvia:** el mejor modelo mejora apenas un 2,5 % a la probabilidad histórica de lluvia por hora; haría falta radar.
 
 Cada pronóstico trae un intervalo del 80 %. En la temperatura contuvo el dato real el 71 % de las veces, y con un
@@ -48,8 +47,8 @@ ajuste adicional, el 81 %.
 
 ### Recomendaciones
 
-1. Visitar el sensor de nivel 803 y, mientras tanto, aplicar en tiempo real la regla de saltos sin lluvia, que por sí
-   sola marca el 59 % de los minutos con código 151.
+1. Visitar el sensor de nivel 803 y, mientras tanto, aplicar en tiempo real las reglas de nivel alto y de saltos sin
+   lluvia, que juntas marcan el 98 % de los minutos con código 151.
 2. Comparar en el sitio la lluvia de la 367 con el pluviómetro de la 35 y documentar cómo mide la lluvia la 367.
 3. Declarar la zona horaria en los metadatos de cada estación, empezando por el piranómetro.
 4. Enlazar la guía de códigos de calidad desde cada estación y aclarar el código 1504, descrito igual que el 1502.
@@ -160,27 +159,29 @@ MASE es menor que 1 cuando el modelo supera al naive estacional del entrenamient
 |---|---|---|---|---|---|---|
 | Temperatura, serie original | 0,864 | 0,760 | 0,729 | 0,705 | 0,823 | 0,835 |
 | Temperatura, anomalías | | | 0,727 | **0,699** | 0,719 | 0,705 |
-| Nivel, serie original | 0,642 | 0,927 | 0,654 | 0,602 | 0,634 | 0,580 |
-| Nivel, anomalías | | | 0,596 | 0,544 | 0,578 | **0,530** |
+| Nivel, serie original | 0,514 | 0,574 | **0,399** | 0,466 | 0,507 | 0,467 |
+| Nivel, anomalías | | | 0,411 | 0,428 | 0,448 | 0,434 |
 | Radiación, serie original | 0,984 | 0,821 | 0,798 | 0,961 | 0,964 | 1,158 |
-| Radiación, anomalías | | | **0,794** | 0,846 | 0,903 | 0,804 |
+| Radiación, anomalías | | | 0,794 | 0,846 | 0,902 | **0,790** |
 
 Sobre la serie original se usa un SARIMA(1,0,0)(0,1,1) con periodo 24; sobre las anomalías, un ARIMA(1,0,1) sin parte
 estacional ni variables externas, que habría que conocer en el futuro. Quitar el ciclo ayuda sobre todo a los modelos
 de aprendizaje automático, que así solo aprenden la desviación respecto a lo normal para esa hora: el boosting en
-radiación pasa de 0,961 a 0,846 y el bosque aleatorio en temperatura de 0,823 a 0,719.
+radiación pasa de 0,961 a 0,846 y el bosque aleatorio en temperatura de 0,823 a 0,719. En el nivel, el SARIMA sobre la
+serie original sigue siendo el mejor.
 
-**Recomendación para operación:** la estrategia de anomalías, con boosting por cuantiles en temperatura y nivel y ARIMA
-en radiación, que el tablero muestra con su intervalo del 80 %. En el nivel el elastic net da un error algo menor
-(0,530 frente a 0,544), pero no trae intervalo. Diferencias de unas centésimas de MASE no deberían leerse como ventaja:
-con 30 orígenes no se hizo una prueba de significancia entre modelos. Los intervalos de ETS quedan demasiado anchos
-(cobertura de 0,96 a 0,98) y los del bosque aleatorio demasiado angostos (0,53 a 0,74), porque solo miden la
-variabilidad entre árboles. El intervalo del modelo recomendado cubre el 71 % en temperatura, que con ajuste conformal
-sube al 81 %, y el 81 % y el 86 % en nivel y radiación, donde no se ajusta (`cobertura_conformal.csv`).
+**Recomendación para operación:** boosting por cuantiles sobre anomalías en temperatura, SARIMA en el nivel y ARIMA
+sobre anomalías en radiación, que el tablero muestra con su intervalo del 80 %. En radiación el elastic net sobre
+anomalías da un error apenas menor (0,790 frente a 0,794), pero no trae intervalo. Diferencias de unas centésimas de
+MASE no deberían leerse como ventaja: con 30 orígenes no se hizo una prueba de significancia entre modelos. Los
+intervalos de ETS quedan demasiado anchos (cobertura de 0,93 a 0,98) y los del bosque aleatorio demasiado angostos
+(0,53 a 0,79), porque solo miden la variabilidad entre árboles. El intervalo del modelo recomendado cubre el 71 % en
+temperatura, que sube al 81 % con ajuste conformal (CQR, pensado para regresión por cuantiles), y el 80 % y el 79 % en
+nivel y radiación con el intervalo propio de SARIMA y ARIMA (`cobertura_conformal.csv`).
 
 **Es un pronóstico de condiciones esperadas, no de extremos.** La muestra no permite entrenar ni evaluar uno de
 extremos: en cinco meses hubo 21 horas con 10 mm/h o más en la 35, y la mayor subida del nivel en las 3 h siguientes fue
-de 5,4 cm. Abril, el mes de evaluación, tiene una sola hora sobre el percentil 99 del nivel
+de 5,4 cm. Abril, el mes de evaluación, no tiene ninguna hora sobre el percentil 99 del nivel
 (`outputs/tablas/tarea_d/eventos_lluvia_y_nivel.csv`). Para alertas haría falta pronosticar la probabilidad de superar
 un umbral y verificarla con detección y falsas alarmas, con años de datos que incluyan crecientes.
 
@@ -205,9 +206,9 @@ línea que lo usa.
 - **Promedios horarios (Tarea B):** usan los minutos con bandera 0 o 1 en temperatura, radiación y lluvia, y sólo 0 en
   el nivel, porque el ascenso de unos 22 cm sin lluvia del 14 al 16 de marzo (código 151) contaminaría el
   entrenamiento. Piden al menos 45 minutos válidos por hora.
-- **Intervalo del pronóstico (Tarea B):** el ajuste conformal se aplica solo en temperatura, donde el intervalo del
-  modelo recomendado cubre menos del 80 %; en nivel y radiación ya cubre el 81 % y el 86 %, y el ajuste lo ensancharía
-  más (`outputs/tablas/tarea_b/cobertura_conformal.csv`).
+- **Intervalo del pronóstico (Tarea B):** el ajuste conformal (CQR) se aplica solo al boosting por cuantiles, para el
+  que está pensado, es decir a la temperatura; el SARIMA del nivel y el ARIMA de la radiación conservan su intervalo
+  paramétrico (`outputs/tablas/tarea_b/cobertura_conformal.csv`).
 - **Cortes de correlación (Tarea D):** 0,3 y 0,15 clasifican cada par como informativo, de ciclo diurno compartido o
   débil. Son cortes de lectura y no una prueba de significancia: con unas 3 600 horas casi cualquier correlación sale
   significativa, así que una prueba no separaría los pares.

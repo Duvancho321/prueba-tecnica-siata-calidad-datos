@@ -194,25 +194,29 @@ pron = concat(pron, ignore_index=True)
 cols = [f'{m}{c}' for m in ('ets', 'sarima', 'boosting', 'rf', 'arima_anom', 'boosting_anom', 'rf_anom')
         for c in ('', '_inf', '_sup')] + ['en', 'en_anom']
 pron.loc[pron['variable'] == 'radiacion [W/m²]', cols] = pron.loc[pron['variable'] == 'radiacion [W/m²]', cols].clip(lower=0)
-# de noche la radiación es cero: en las horas cuyo ciclo medio es nulo, la estrategia de anomalías devolvería un
-# intervalo de cientos de W/m² sin sentido físico, así que se fija en cero
+# de noche la radiación es casi cero: en las horas cuyo ciclo medio es nulo, la estrategia de anomalías devolvería un
+# intervalo de cientos de W/m² sin sentido físico. Se fija el pronóstico en cero y el límite superior en el percentil 90
+# de la radiación nocturna del entrenamiento, que recoge el ruido del sensor
 noche = (pron['variable'] == 'radiacion [W/m²]') & (ciclo['radiacion [W/m²]'].reindex(pron['fecha']).to_numpy() <= 1)
-pron.loc[noche, [c for c in cols if 'anom' in c]] = 0
+entr  = y['radiacion [W/m²]'].loc[:inicio_ev - Timedelta(hours=1)]
+tol   = entr[ciclo['radiacion [W/m²]'].loc[:inicio_ev - Timedelta(hours=1)] <= 1].quantile(0.9)
+pron.loc[noche, [c for c in cols if 'anom' in c and not c.endswith('_sup')]] = 0
+pron.loc[noche, [c for c in cols if 'anom' in c and c.endswith('_sup')]] = tol
 # CQR por serie y horizonte con orígenes previos. Los 7 primeros
 # orígenes no tienen con qué calibrar, por eso la cobertura se compara en los orígenes 8 a 30.
 cqr  = [conformal(g['real'], g['boosting_inf'], g['boosting_sup'], g['origen'], nivel_pi)
         for _, g in pron.groupby(['variable', 'h'])]
 pron = pron.join(concat([DataFrame({'boosting_cqr_inf': lo, 'boosting_cqr_sup': hi}) for lo, hi in cqr]))
-# modelo recomendado por variable (menor MASE con intervalo; ver README). El ajuste conformal solo se aplica en
-# temperatura, la única donde el intervalo del modelo queda por debajo del 80 %; en nivel y radiación ya cubre el
-# 81-86 % y el ajuste lo ensancharía más. Los orígenes sin calibración previa conservan el intervalo sin ajuste.
-rec   = {'t [°C]': 'boosting_anom', 'nivel [cm]': 'boosting_anom', 'radiacion [W/m²]': 'arima_anom'}
+# modelo recomendado por variable (menor MASE con intervalo; ver README). El ajuste conformal (CQR) está pensado para
+# regresión por cuantiles, así que solo se aplica cuando el recomendado es el boosting; SARIMA y ARIMA conservan su
+# intervalo paramétrico. Los orígenes sin calibración previa conservan el intervalo sin ajuste.
+rec   = {'t [°C]': 'boosting_anom', 'nivel [cm]': 'sarima', 'radiacion [W/m²]': 'arima_anom'}
 cond  = [pron['variable'] == v for v in rec]
 pron  = pron.assign(**{f'pronostico{c}': select(cond, [pron[f'{m}{c}'] for m in rec.values()], nan) for c in ('', '_inf', '_sup')})
 cqr   = [conformal(g['real'], g['pronostico_inf'], g['pronostico_sup'], g['origen'], nivel_pi)
          for _, g in pron.groupby(['variable', 'h'])]
 pron  = pron.join(concat([DataFrame({'pronostico_cqr_inf': lo, 'pronostico_cqr_sup': hi}) for lo, hi in cqr]))
-usa_cqr = pron['pronostico_cqr_inf'].notna() & (pron['variable'] == 't [°C]')
+usa_cqr = pron['pronostico_cqr_inf'].notna() & pron['variable'].map(rec).str.startswith('boosting')
 pron['intervalo_inf'] = pron['pronostico_cqr_inf'].where(usa_cqr, pron['pronostico_inf'])
 pron['intervalo_sup'] = pron['pronostico_cqr_sup'].where(usa_cqr, pron['pronostico_sup'])
 pron.loc[pron['variable'] == 'radiacion [W/m²]', 'intervalo_inf'] = pron.loc[pron['variable'] == 'radiacion [W/m²]', 'intervalo_inf'].clip(lower=0)

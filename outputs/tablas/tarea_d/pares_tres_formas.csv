@@ -6,18 +6,18 @@ h [%],radiacion [W/m²],-0.629,-0.366,-0.46,0.13,informativa
 t [°C],pr [hPa],-0.522,-0.63,-0.392,0.276,informativa
 h [%],pr [hPa],0.52,0.54,0.373,0.214,informativa
 v [m/s],radiacion [W/m²],-0.492,-0.041,-0.136,0.041,ciclo diurno compartido
-t [°C],nivel [cm],0.44,0.208,0.301,0.037,débil
-h [%],nivel [cm],-0.396,-0.171,-0.283,0.041,débil
-radiacion [W/m²],nivel [cm],0.396,0.108,0.191,0.002,ciclo diurno compartido
+t [°C],nivel [cm],0.433,0.214,0.311,0.061,débil
+h [%],nivel [cm],-0.399,-0.189,-0.292,0.051,débil
+radiacion [W/m²],nivel [cm],0.382,0.12,0.194,0.012,ciclo diurno compartido
 t [°C],v [m/s],-0.315,-0.104,-0.195,0.05,ciclo diurno compartido
-pr [hPa],nivel [cm],-0.28,-0.111,-0.195,0.038,débil
+pr [hPa],nivel [cm],-0.286,-0.126,-0.195,0.026,débil
 h [%],v [m/s],0.267,0.033,0.162,0.039,débil
 h [%],lluvia 35 [mm],0.216,0.345,0.045,,informativa
-v [m/s],nivel [cm],-0.193,-0.041,-0.086,0.004,débil
-lluvia 367 [mm],nivel [cm],0.188,0.073,0.16,,débil
+v [m/s],nivel [cm],-0.186,-0.036,-0.099,0.0,débil
 pr [hPa],u [m/s],0.184,0.05,0.021,0.021,débil
-lluvia 35 [mm],nivel [cm],0.178,0.139,0.209,,débil
 t [°C],lluvia 35 [mm],-0.165,-0.33,-0.084,,informativa
+lluvia 367 [mm],nivel [cm],0.164,0.054,0.136,,débil
+lluvia 35 [mm],nivel [cm],0.149,0.107,0.171,,débil
 h [%],lluvia 367 [mm],0.129,0.369,0.062,,informativa
 u [m/s],radiacion [W/m²],0.126,-0.025,0.084,0.037,débil
 pr [hPa],radiacion [W/m²],-0.124,-0.172,-0.003,0.032,débil
@@ -32,6 +32,6 @@ radiacion [W/m²],lluvia 35 [mm],-0.043,-0.152,-0.006,,débil
 pr [hPa],v [m/s],-0.04,0.04,0.023,0.0,débil
 t [°C],u [m/s],0.032,0.013,0.088,0.041,débil
 pr [hPa],lluvia 367 [mm],-0.016,0.176,-0.028,,débil
+u [m/s],nivel [cm],-0.01,-0.012,-0.025,0.032,débil
 u [m/s],lluvia 367 [mm],0.007,0.012,-0.061,,débil
-u [m/s],nivel [cm],-0.004,-0.011,-0.026,0.03,débil
 pr [hPa],lluvia 35 [mm],0.0,0.175,-0.027,,débil

@@ -20,11 +20,10 @@ meteorologica,t,sin causa asignada (revisión manual),502,7338
 meteorologica,vv,comunicación (sin dato),21,42
 meteorologica,vv,evento físico probable,195,331
 meteorologica,vv,sin causa asignada (revisión manual),521,757
-nivel,nivel,comunicación (sin dato),13,95
-nivel,nivel,configuración (cero del sensor),2660,10774
-nivel,nivel,evento físico probable,83,602
-nivel,nivel,falla de sensor,12,5227
-nivel,nivel,sin causa asignada (revisión manual),425,20300
+nivel,nivel,comunicación (sin dato),16,133
+nivel,nivel,configuración (cero del sensor),2887,11652
+nivel,nivel,evento físico probable,20,55
+nivel,nivel,falla de sensor,128,8237
 piranometro,radiacion,comunicación (sin dato),207,2617
 piranometro,radiacion,evento físico probable,919,1074
 piranometro,radiacion,falla de sensor,4,5

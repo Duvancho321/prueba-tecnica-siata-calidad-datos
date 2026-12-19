@@ -120,7 +120,7 @@ ayuda = html.Div([
                   'de los minutos recibidos marcados sospechoso o malo. Oportunidad: requiere la hora de llegada '
                   'de cada dato, que estos archivos no traen.')]),
     html.Details([html.Summary('Pronóstico'), html.P('Abril, 30 orígenes diarios a las 00:00, horizonte 1-24 h. La '
-                  'línea es el pronóstico del modelo recomendado (boosting sobre anomalías en temperatura y nivel, ARIMA sobre '
+                  'línea es el pronóstico del modelo recomendado (boosting sobre anomalías en temperatura, SARIMA en nivel y ARIMA sobre '
                   'anomalías en radiación) y la banda su intervalo del 80 % (con ajuste conformal en temperatura).')]),
     html.Details([html.Summary('Relaciones'), html.P('Sin ciclo diurno: a cada hora se le resta la media de esa hora '
                   'en su mes. La lluvia no se transforma. Rezagos: diferencia de nivel con y sin lluvia; la banda '

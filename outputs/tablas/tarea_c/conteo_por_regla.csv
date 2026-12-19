@@ -22,12 +22,12 @@ anomalía estadística sin causa asignada,757,meteorologica,p
 p > 0 con h < 70 %,615,meteorologica,p
 extremo con respaldo físico,303,meteorologica,p
 faltante,43,meteorologica,p
-anomalía estadística sin causa asignada,18981,nivel,nivel
 bajo el cero de referencia,11680,nivel,nivel
 > 60 cm con < 5 mm en 3 h,5042,nivel,nivel
-extremo con respaldo físico,1141,nivel,nivel
+15-60 cm con < 5 mm en 24 h,3167,nivel,nivel
 faltante,122,nivel,nivel
 salto > 20 cm/min con < 5 mm en 3 h,54,nivel,nivel
+extremo con respaldo físico,54,nivel,nivel
 faltante,2617,piranometro,radiacion
 extremo con respaldo físico,1073,piranometro,radiacion
 sobre el límite extremadamente raro (BSRN),6,piranometro,radiacion

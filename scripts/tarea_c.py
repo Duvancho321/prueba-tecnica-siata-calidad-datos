@@ -16,6 +16,8 @@ __changues__:
     - [2026-12-19][Claude]: Código 2 confiable y significados publicados.
     - [2026-12-19][Claude]: Ráfaga menor que la media pasa a malo.
     - [2026-12-19][Claude]: Figuras con leyendas y fechas legibles.
+    - [2026-12-19][Claude]: Nivel: STL e Isolation Forest coinciden.
+    - [2026-12-19][Claude]: Regla de nivel alto sin lluvia en 24 h.
 """
 from sys import path
 from pathlib import Path
@@ -59,6 +61,7 @@ lluvia_35 = plu[['p1', 'p2']].max(axis=1)
 # lluvia de respaldo, el máximo de los dos sitios: previa en 3 h para el nivel y en ±60 min para el
 # resto. Con calidad 1 el nivel solo pasó de 20 cm tras 14 mm o más en 3 h; 5 mm es un umbral holgado.
 previa_3h = concat([lluvia_35.rolling('180min').sum(), met['p'].rolling('180min').sum()], axis=1).max(axis=1)
+previa_1d = concat([lluvia_35.rolling('1440min').sum(), met['p'].rolling('1440min').sum()], axis=1).max(axis=1)
 cerca_1h  = concat([lluvia_35.rolling('121min', center=True).sum(), met['p'].rolling('121min', center=True).sum()],
                    axis=1).max(axis=1)
 
@@ -98,6 +101,8 @@ reglas      = {
         'salto > 20 cm/min con < 5 mm en 3 h': (salto(niv['nivel'], 20) & (previa_3h < 5), malo),
         '> 60 cm con < 5 mm en 3 h': ((niv['nivel'] > 60) & (previa_3h < 5), malo),
         '> 60 cm con ≥ 5 mm en 3 h': ((niv['nivel'] > 60) & (previa_3h >= 5), sospechoso),
+        # nivel alto sostenido sin lluvia en un día: en esta quebrada la lluvia intensa sube el nivel menos de 6 cm
+        '15-60 cm con < 5 mm en 24 h': ((niv['nivel'] > 15) & (niv['nivel'] <= 60) & (previa_1d < 5), sospechoso),
         'constante ≥ 120 min': (persistencia(niv['nivel'], 120), sospechoso)},
     ('piranometro', 'radiacion'): {
         'menor que -4 W/m²': (pir['radiacion'] < -4, malo),
@@ -185,7 +190,10 @@ fisico = {'nivel': previa_3h >= 5, 'meteorologica': cerca_1h > 0,
           'piranometro': pir['radiacion'].le(bsrn['raro'])}
 final  = {}
 for (e, v), f in flag.items():
-    modelo  = (stl.get((e, v), Series(False, index=f.index)) | bos[e]) & base[(e, v)].notna()
+    # en el nivel se exige que coincidan STL e Isolation Forest: su amplitud es de pocos centímetros y el STL solo marca
+    # oscilaciones normales (precisión de 0,34 frente a la columna calidad)
+    stl_e   = stl.get((e, v), Series(False, index=f.index))
+    modelo  = ((stl_e & bos[e]) if e == 'nivel' else (stl_e | bos[e])) & base[(e, v)].notna()
     solo_m  = modelo & (f['bandera_qc'] == 0)
     respal  = solo_m & fisico[e].reindex(f.index, fill_value=False)
     final[(e, v)] = f.assign(
