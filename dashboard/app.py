@@ -16,6 +16,7 @@ __changues__:
     - [2026-12-19][Claude]: Eje del nivel y intervalo final.
     - [2026-12-19][Claude]: Pronóstico del modelo recomendado.
     - [2026-12-19][Claude]: Oportunidad como no calculable.
+    - [2026-12-19][Claude]: Eje del nivel incluye sospechosos.
 """
 from pathlib import Path
 from pandas import DataFrame, Timedelta, Timestamp, read_csv, read_parquet
@@ -200,8 +201,8 @@ def serie(estacion, variable, desde, hasta, capas):
                                       [0.16, color['malo']], [0.5, color['malo']], [0.5, '#444444'], [1, '#444444']],
                           hovertemplate='%{x}<br>bandera máx.: %{z}<extra></extra>'), row=2, col=1)
     rango = [0, 360] if variable == 'dv' else None
-    if variable == 'nivel' and (buenos := d['valor'][d['bandera_qc'] == 0].dropna()).size:
-        # eje ajustado a los datos buenos: los malos de unos 330 cm aplastarían la serie; se avisa cuántos quedan fuera
+    if variable == 'nivel' and (buenos := d['valor'][d['bandera_qc'].isin([0, 1])].dropna()).size:
+        # eje ajustado a los datos buenos y sospechosos: los malos de unos 330 cm aplastarían la serie; se avisa cuántos quedan fuera
         margen = 0.1 * (buenos.max() - buenos.min()) + 1
         rango  = [buenos.min() - margen, buenos.max() + margen]
         fuera  = d['valor'][(d['valor'] < rango[0]) | (d['valor'] > rango[1])]
