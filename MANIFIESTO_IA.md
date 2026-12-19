@@ -2,13 +2,13 @@
 
 ## Qué se hizo con la IA
 
-Se usaron modelos Claude, de Anthropic, de dos formas: sesiones de colaboración en chat, para planear la solución y redactar y revisar textos, y Claude Code, un agente de programación, para escribir, ejecutar y probar el código del repositorio. La etapa final, del 19 de diciembre de 2026, corrió sobre Claude Sonnet 5.5. El modelo de las sesiones anteriores no quedó registrado. Los commits del historial llevan a Claude como autor porque el código lo escribió el agente. Se usó además un asistente de IA con guías de estilo propias del autor, para el estilo del código y de la redacción.
+Se usaron modelos Claude, de Anthropic, de dos formas: sesiones de colaboración en chat, para planear la solución y redactar y revisar textos, y Claude Code, un agente de programación, para escribir, ejecutar y probar el código del repositorio. Se usó Claude Sonnet en todas las sesiones (Sonnet 5.5 en la etapa final del 19 de diciembre de 2026). La ampliación final de la Tarea B se hizo con Claude Opus 5.5. Los commits del historial llevan a Claude como autor porque el código lo escribió el agente. Se usó además un asistente de IA con guías de estilo propias del autor, para el estilo del código y de la redacción.
 
 Con la IA se hicieron:
 
 - El código de las Tareas A a F: carga y perfilamiento, reglas de control de calidad, métodos estadísticos, pronóstico, relaciones entre variables y tablero en Dash, con las pruebas automáticas y el pipeline de un comando.
 - Las figuras, las tablas derivadas, el resumen ejecutivo del README y la propuesta de nube.
-- Los borradores de las respuestas de la Parte 1, a partir del conocimiento y la experiencia del autor y de fuentes que la IA buscó y resumió.
+- La redacción y edición de los textos (Parte 1, resumen ejecutivo y README), a partir del conocimiento, la experiencia y las decisiones del autor, quien revisó y corrigió cada respuesta pregunta por pregunta. El contenido técnico, los ejemplos de experiencia y el criterio de qué afirmar son del autor.
 - La consulta de fuentes públicas: el portal y las guías de datos de SIATA, documentos de la OMM, normas, el IDEAM y la Mesonet de Oklahoma.
 
 ## Cómo se apoyó el trabajo en ella
