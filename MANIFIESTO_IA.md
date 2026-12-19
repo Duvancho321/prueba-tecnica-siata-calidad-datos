@@ -18,6 +18,7 @@ El trabajo avanzó por iteraciones cortas. El autor revisó las figuras una por 
 - Se renombró el modelo de cuantiles de «bosque» a «boosting», porque es boosting de gradiente y no un bosque aleatorio, y se cambió «ciclo diario» por «ciclo diurno» en todo el repositorio.
 - Se corrigió la lectura de la lluvia de la estación 367: es una estación meteorológica y no un pluviómetro, por lo que la diferencia con la 35 no se atribuye a calibración. El hallazgo del resumen ejecutivo se reescribió.
 - Se pidió confirmar las estaciones con fuentes públicas. Eso llevó a las guías publicadas de los códigos de calidad y a corregir la interpretación del código 2, que se había leído como dato dudoso.
+- El autor propuso ampliar la Tarea B con SARIMA, bosque aleatorio y elastic net, y la estrategia de pronosticar las anomalías respecto al ciclo diurno medio y luego sumarle el ciclo. Esa estrategia resultó la mejor en las tres series y es la que se recomienda.
 - Se retiraron de los textos las afirmaciones sobre el funcionamiento interno de SIATA, para que el repositorio use solo información pública.
 - Las decisiones sobre las banderas en los promedios horarios del nivel, el ajuste conformal del intervalo, el eje del nivel en el tablero y los cortes de correlación se aplicaron siguiendo la recomendación de la IA, mientras el autor no estaba disponible. Quedan declaradas en el README y se revierten con cambios pequeños.
 
