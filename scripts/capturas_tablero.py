@@ -10,6 +10,7 @@ __version__: "0.0.1"
 __status__: "Developer"
 __changues__:
     - [2026-12-16][Claude]: Primera versión.
+    - [2026-12-19][Claude]: Salud y anomalías completas.
 """
 from sys import path
 from pathlib import Path
@@ -38,8 +39,8 @@ fondo   = [[estado_c[x] + '55' for x in s[c]] if c.startswith('Estado') else ['w
 guardar(tabla(s, fondo, 'Salud de la red, 1 dic 2025 a 30 abr 2026. Oportunidad no calculable: los archivos no traen la hora de llegada de cada dato'), 'vista_salud', h=290)
 guardar(serie('nivel', 'nivel', '2026-03-10', '2026-03-20', ['banderas']), 'vista_series_nivel')
 guardar(serie('meteorologica', 't', '2026-04-14', '2026-04-17', ['banderas', 'pronostico']), 'vista_series_pronostico')
-e       = eventos.sort_values('minutos', ascending=False).head(12)
-guardar(tabla(e, [['white'] * len(e)] * e.shape[1], 'Anomalías: los 12 eventos más largos'), 'vista_anomalias', w=1300, h=480)
+e       = eventos.sort_values('minutos', ascending=False).head(12).astype(object).fillna('—')
+guardar(tabla(e, [['white'] * len(e)] * e.shape[1], 'Anomalías: los 12 eventos más largos'), 'vista_anomalias', w=1300, h=670)
 fm, fr  = relaciones('sin ciclo diurno')
 guardar(fm, 'vista_relaciones_matriz', w=760, h=620)
 guardar(fr, 'vista_relaciones_rezagos', w=760, h=640)
