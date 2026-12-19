@@ -323,7 +323,7 @@ ax.legend(loc='upper left')
 fig.savefig(figs / 'calibracion.png', dpi=dpi, bbox_inches='tight')
 
 #%% FIGURA: EJEMPLO DE PRONÓSTICO CON INTERVALO
-fig = figure(figsize=(16, 4))
+fig = figure(figsize=(20, 3.6))
 gs  = fig.add_gridspec(1, 3, wspace=0.2)
 for j, k in enumerate(y):
     ax = fig.add_subplot(gs[j])
