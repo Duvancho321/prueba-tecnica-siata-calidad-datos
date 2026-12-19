@@ -17,6 +17,7 @@ __changues__:
     - [2026-12-19][Claude]: Ciclo diario pasa a ciclo diurno.
     - [2026-12-19][Claude]: Figura lluvia-nivel con una banda por serie.
     - [2026-12-19][Claude]: Eventos de lluvia y respuesta del nivel.
+    - [2026-12-19][Claude]: Textos de la banda nula más claros.
 """
 from sys import path
 from pathlib import Path
@@ -189,8 +190,8 @@ axs.append(fig.add_subplot(gs[1], sharey=axs[0]))
 axs.append(fig.add_subplot(gs[2]))
 for ax, (k, c), col, tit in zip(axs[:2], cruz.items(), ('#0072B2', '#E69F00'), ('Lluvia en la 35', 'Lluvia en la 367')):
     ax.fill_between(c['rezago_min'] / 60, c['nula_p2_5'], c['nula_p97_5'], color='#999999', alpha=0.3, lw=0,
-                    label='Rango esperado por azar (95 %)')
-    ax.plot(c['rezago_min'] / 60, c['diferencia_cm'], color=col, marker='o', ms=3, label='Nivel con lluvia − sin lluvia')
+                    label='Diferencia que daría el azar (95 %)')
+    ax.plot(c['rezago_min'] / 60, c['diferencia_cm'], color=col, marker='o', ms=3, label='Diferencia observada')
     ax.axhline(0, color='#999999', lw=0.8)
     ax.set(xlabel='Tiempo desde el intervalo con lluvia [h]', title=tit)
     ax.spines[['top', 'right']].set_visible(False)
@@ -202,4 +203,6 @@ axs[2].axvline(0, color='#999999', lw=0.8)
 axs[2].set(xlabel='Rezago de la temperatura respecto a la radiación [h]', ylabel='ρ de Spearman [-]',
            title='Radiación y temperatura, sin ciclo diurno')
 axs[2].spines[['top', 'right']].set_visible(False)
+fig.text(0.36, -0.06, 'Si la línea sale de la franja gris, el efecto no se explica por azar.', ha='center', fontsize=9,
+         color='#444444')
 fig.savefig(figs / 'lluvia_nivel_y_radiacion_t.png', dpi=dpi, bbox_inches='tight')
